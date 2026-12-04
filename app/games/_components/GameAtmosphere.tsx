@@ -10,7 +10,6 @@ export function GameAtmosphere({ variant, children }: { variant: GameAtmosphereV
         <div className={styles.glowA} />
         <div className={styles.glowB} />
         <div className={styles.glowC} />
-        <div className={styles.orbit} />
         <div className={styles.sparkField} />
         <div className={styles.vignette} />
       </div>
