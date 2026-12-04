@@ -217,7 +217,6 @@
   .glowA,
   .glowB,
   .glowC,
-  .orbit,
   .sparkField {
     animation: none !important;
   }
