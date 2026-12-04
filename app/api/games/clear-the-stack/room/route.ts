@@ -5,7 +5,7 @@ import {
 } from "@/lib/play-point-core/games-session";
 import { getSupabaseServerClient } from "@/lib/play-point-core/quick-score-supabase";
 import {
-  changeStackPlayers, configureStack, initialStackState, normalizeStackState, replayStack, scoreStack, startStack, type StackMatchConfig, type StackState,
+  advanceStackRound, changeStackPlayers, configureStack, initialStackState, normalizeStackState, replayStack, scoreStack, startStack, type StackMatchConfig, type StackState,
 } from "@/lib/play-point-core/clear-stack-engine";
 
 const SKU = "game.clear_the_stack";
@@ -197,7 +197,11 @@ export async function PATCH(request: Request) {
       const undoActionId = await latestUndoAction(supabase, value.room as Record<string, unknown>);
       return NextResponse.json({ room: { ...updated, undo_action_id: undoActionId }, duplicate: value.duplicate === true }, { headers: noStore });
     } else if (body.action === "makes") {
-      next = scoreStack(state, Number(body.makes));
+      const scoringState = state.awaitingRoundStart
+        ? body.continue_round === true ? advanceStackRound(state) : null
+        : state;
+      if (!scoringState) return error("Confirm the next round before scoring.", 409);
+      next = scoreStack(scoringState, Number(body.makes));
       status = next.phase === "finished" ? "finished" : "playing";
     } else if (body.action === "replay") {
       next = replayStack(state);
