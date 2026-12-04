@@ -23,6 +23,7 @@ export type StackState = {
   stackSize: number;
   players: StackPlayer[];
   round: number;
+  awaitingRoundStart: boolean;
   turn: number;
   match: StackMatchConfig;
   currentSet: number;
@@ -58,7 +59,7 @@ function normalizeMatch(namesCount: number, config?: StackMatchConfig): StackMat
 
 export function initialStackState(distance: number, stackSize: number): StackState {
   return {
-    phase: "setup", distance, stackSize, players: [], round: 0, turn: 0,
+    phase: "setup", distance, stackSize, players: [], round: 0, awaitingRoundStart: false, turn: 0,
     match: { mode: "quick", setsToPlay: 1 }, currentSet: 1,
     setResults: [], setsWon: [], matchWinnerIndex: null, matchTied: false,
   };
@@ -91,6 +92,7 @@ export function normalizeStackState(value: unknown, distance: number, stackSize:
     // index beyond STACK_ROUND_VALUES.
     round: typeof raw.round === "number" && Number.isInteger(raw.round)
       ? Math.max(0, Math.min(2, raw.round)) : 0,
+    awaitingRoundStart: raw.awaitingRoundStart === true,
     turn: typeof raw.turn === "number" && Number.isInteger(raw.turn) ? raw.turn : 0,
     match: { mode, setsToPlay: legacy ? 1 : setsToPlay },
     currentSet: typeof raw.currentSet === "number" && Number.isInteger(raw.currentSet) ? raw.currentSet : 1,
@@ -140,7 +142,7 @@ export function startStack(
     throw new Error("Every player needs a unique name.");
   const matchConfig = normalizeMatch(clean.length, match);
   return {
-    phase: "playing", distance, stackSize, round: 0, turn: 0,
+    phase: "playing", distance, stackSize, round: 0, awaitingRoundStart: false, turn: 0,
     match: matchConfig, currentSet: 1, setResults: [], setsWon: clean.map(() => 0),
     matchWinnerIndex: null, matchTied: false,
     players: clean.map(name => ({ name, score: 0, setScore: 0, setScores: [], remaining: stackSize, rounds: [] })),
@@ -197,19 +199,26 @@ function finishSet(state: StackState, players: StackPlayer[]): StackState {
       matchWinnerIndex = leaders.length === 1 ? leaders[0] : null;
     }
     return {
-      ...state, phase: "finished", players: completedPlayers, setsWon, setResults,
+      ...state, phase: "finished", awaitingRoundStart: false, players: completedPlayers, setsWon, setResults,
       matchWinnerIndex, matchTied: matchWinnerIndex === null,
     };
   }
   return {
     ...state, players: completedPlayers.map(player => ({ ...player, setScore: 0, remaining: state.stackSize, rounds: [] })),
-    round: 0, turn: 0, currentSet: state.currentSet + 1, setsWon, setResults,
+    round: 0, awaitingRoundStart: true, turn: 0, currentSet: state.currentSet + 1, setsWon, setResults,
     matchWinnerIndex: null, matchTied: false,
   };
 }
 
+export function advanceStackRound(previous: StackState): StackState {
+  if (previous.phase !== "playing" || !previous.awaitingRoundStart)
+    throw new Error("There is no round waiting to start.");
+  return { ...previous, awaitingRoundStart: false };
+}
+
 export function scoreStack(previous: StackState, makes: number): StackState {
   if (previous.phase !== "playing") throw new Error("Game is not in progress.");
+  if (previous.awaitingRoundStart) throw new Error("Start the next round before scoring.");
   if (!Number.isInteger(previous.round) || previous.round < 0 || previous.round > 2)
     throw new Error("The scoring round is invalid. Reload the saved game.");
   const active = previous.players[previous.turn];
@@ -230,7 +239,7 @@ export function scoreStack(previous: StackState, makes: number): StackState {
   if (nextTurn >= 0) return { ...previous, players, turn: nextTurn };
 
   if (previous.round < 2 && players.some(player => player.remaining > 0)) {
-    return { ...previous, players, round: previous.round + 1,
+    return { ...previous, players, round: previous.round + 1, awaitingRoundStart: true,
       turn: players.findIndex(player => player.remaining > 0) };
   }
   // Apply one -2 penalty per leftover disc at the end of every set.

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { recoverClearStackHostRoom } from "@/lib/play-point-core/clear-stack-recovery";
 import { QRCodeSVG } from "qrcode.react";
 import { ClearStackArcadeBoard } from "./ClearStackArcadeBoard";
-import { changeStackPlayers, defaultStackMatch, initialStackState, normalizeStackState, replayStack, startStack, scoreStack, preserveDraftPlayerNames, type StackMatchConfig, type StackState, type StackPlayer } from "@/lib/play-point-core/clear-stack-engine";
+import { advanceStackRound, changeStackPlayers, defaultStackMatch, initialStackState, normalizeStackState, replayStack, startStack, scoreStack, preserveDraftPlayerNames, type StackMatchConfig, type StackState, type StackPlayer } from "@/lib/play-point-core/clear-stack-engine";
 
 type Phase = "setup" | "playing" | "finished";
 type Player = StackPlayer;
@@ -25,6 +25,8 @@ export function ClearTheStackClient({ recordsEnabled = false }: { recordsEnabled
   const [manualNames, setManualNames] = useState<string[]>([]);
   const [players, setPlayers] = useState<Player[]>([]);
   const [round, setRound] = useState(0);
+  const [awaitingRoundStart, setAwaitingRoundStart] = useState(false);
+  const [roundConfirmed, setRoundConfirmed] = useState(false);
   const [turn, setTurn] = useState(0);
   const [recordStatus, setRecordStatus] = useState<"idle" | "loading" | "saving" | "saved" | "error">("idle");
   const [leaderboardRevision, setLeaderboardRevision] = useState(0);
@@ -56,6 +58,8 @@ export function ClearTheStackClient({ recordsEnabled = false }: { recordsEnabled
     setStackSize(normalized.stackSize);
     setPlayers(normalized.players);
     setRound(normalized.round);
+    setAwaitingRoundStart(normalized.awaitingRoundStart);
+    setRoundConfirmed(false);
     setTurn(normalized.turn);
     setMatch(normalized.match);
     if (normalized.players.length) {
@@ -272,7 +276,7 @@ export function ClearTheStackClient({ recordsEnabled = false }: { recordsEnabled
   }
 
   async function recordMakes(makes: number) {
-    if (!current || busy || scoreLock.current) return;
+    if (!current || busy || scoreLock.current || (awaitingRoundStart && !roundConfirmed)) return;
     scoreLock.current = true;
     setBusy(true);
     try {
@@ -308,11 +312,12 @@ export function ClearTheStackClient({ recordsEnabled = false }: { recordsEnabled
           expectedVersion = room.state_version;
           savePendingAction(room, { actionId, action: "makes", version: expectedVersion, makes });
         }
-        next = await postRoomAction("makes", { makes }, room, actionId, expectedVersion);
+        next = await postRoomAction("makes", { makes, ...(awaitingRoundStart ? { continue_round: true } : {}) }, room, actionId, expectedVersion);
         savePendingAction(room, null);
       }
       else {
-        next = scoreStack(currentGameState(), makes);
+        const localState = currentGameState();
+        next = scoreStack(localState.awaitingRoundStart ? advanceStackRound(localState) : localState, makes);
         applyState(next);
       }
       if (next.phase === "finished") {
@@ -372,8 +377,20 @@ export function ClearTheStackClient({ recordsEnabled = false }: { recordsEnabled
     } finally { undoLock.current = false; setBusy(false); }
   }
 
+  async function startNextRound() {
+    if (busy || restoring || !awaitingRoundStart) {
+      if (!room && !busy && !restoring) {
+        try { applyState(advanceStackRound(currentGameState())); }
+        catch (e) { setJoinStatus(e instanceof Error ? e.message : "Could not start the next round."); }
+      }
+      return;
+    }
+    setRoundConfirmed(true);
+  }
+
   function currentGameState(): StackState {
-    return { ...initialStackState(distance, stackSize), phase, players, round, turn, match,
+    return { ...initialStackState(distance, stackSize), phase, players, round,
+      awaitingRoundStart, turn, match,
       currentSet: room?.game_state.currentSet ?? 1, setResults: room?.game_state.setResults ?? [],
       setsWon: room?.game_state.setsWon ?? players.map(() => 0), matchWinnerIndex: room?.game_state.matchWinnerIndex ?? null,
       matchTied: room?.game_state.matchTied ?? false };
@@ -500,9 +517,17 @@ export function ClearTheStackClient({ recordsEnabled = false }: { recordsEnabled
             <div className="mt-2 text-8xl font-black tracking-[-0.07em] text-white">{current.remaining}</div>
             <p className="mt-3 text-sm text-white/55">Throw all {current.remaining} remaining disc{current.remaining === 1 ? "" : "s"}. Then tap how many you made.{round > 0 && current.remaining > 0 ? ` This disc carried forward from Round ${round}.` : ""}</p>
           </div>
-          <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
-            {Array.from({length: current.remaining + 1}, (_, n) => <button key={n} type="button" disabled={busy} onClick={() => void recordMakes(n)} className="min-h-14 rounded-2xl border border-white/10 bg-black/25 text-lg font-black text-white transition hover:border-cyan-200/30 hover:bg-cyan-300/10">{n}</button>)}
-          </div>
+          {awaitingRoundStart && !roundConfirmed ? (
+            <div className="rounded-2xl border border-amber-200/20 bg-amber-200/[.06] p-5 text-center">
+              <div className="text-xs font-black uppercase tracking-[.18em] text-amber-100/65">Round {round + 1} is ready</div>
+              <p className="mt-2 text-sm text-white/60">Take your time. Start the next round when you are ready to throw.</p>
+              <button type="button" disabled={busy || restoring} onClick={() => void startNextRound()} className="mt-4 min-h-14 w-full rounded-2xl bg-cyan-300 px-5 text-sm font-black text-slate-950">START ROUND {round + 1}</button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+              {Array.from({length: current.remaining + 1}, (_, n) => <button key={n} type="button" disabled={busy} onClick={() => void recordMakes(n)} className="min-h-14 rounded-2xl border border-white/10 bg-black/25 text-lg font-black text-white transition hover:border-cyan-200/30 hover:bg-cyan-300/10">{n}</button>)}
+            </div>
+          )}
           <button type="button" disabled={busy || restoring || !room?.undo_action_id} onClick={() => void undoLastScore()} className="mt-3 min-h-12 w-full rounded-2xl border border-amber-200/25 bg-amber-200/[.08] px-4 text-sm font-black text-amber-100 disabled:cursor-not-allowed disabled:opacity-35">UNDO LAST SCORE</button>
           <div className="mt-6 border-t border-white/10 pt-4 text-center text-sm text-white/50">Cumulative match points: <span className="font-black text-white">{current.score}</span> · Current set: <span className="font-black text-white">{current.setScore}</span>{!multiplayer ? <> · Sets won: <span className="font-black text-white">{room?.game_state.setsWon?.[turn] ?? 0}</span></> : null} · Maximum per set: {maxScore}</div>
           {room?.game_state.setResults.length ? <div className="mt-3 rounded-xl border border-white/10 bg-black/20 p-3 text-center text-xs text-white/55"><div className="mb-1 font-black uppercase tracking-[.14em]">Completed sets</div>{room.game_state.setResults.map(result => `Set ${result.set}: ${result.tied ? "tied" : `${players[result.winnerIndex!]?.name} won`} (${result.scores.join("–")})`).join(" · ")}</div> : null}
