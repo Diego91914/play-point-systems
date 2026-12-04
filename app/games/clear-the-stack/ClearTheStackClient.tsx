@@ -25,6 +25,7 @@ export function ClearTheStackClient({ recordsEnabled = false }: { recordsEnabled
   const [manualNames, setManualNames] = useState<string[]>([]);
   const [players, setPlayers] = useState<Player[]>([]);
   const [round, setRound] = useState(0);
+  const [awaitingRoundStart, setAwaitingRoundStart] = useState(false);
   const [roundConfirmed, setRoundConfirmed] = useState(false);
   const [turn, setTurn] = useState(0);
   const [recordStatus, setRecordStatus] = useState<"idle" | "loading" | "saving" | "saved" | "error">("idle");
@@ -57,6 +58,7 @@ export function ClearTheStackClient({ recordsEnabled = false }: { recordsEnabled
     setStackSize(normalized.stackSize);
     setPlayers(normalized.players);
     setRound(normalized.round);
+    setAwaitingRoundStart(normalized.awaitingRoundStart);
     setRoundConfirmed(false);
     setTurn(normalized.turn);
     setMatch(normalized.match);
@@ -274,7 +276,7 @@ export function ClearTheStackClient({ recordsEnabled = false }: { recordsEnabled
   }
 
   async function recordMakes(makes: number) {
-    if (!current || busy || scoreLock.current || (room?.game_state.awaitingRoundStart && !roundConfirmed)) return;
+    if (!current || busy || scoreLock.current || (awaitingRoundStart && !roundConfirmed)) return;
     scoreLock.current = true;
     setBusy(true);
     try {
@@ -310,7 +312,7 @@ export function ClearTheStackClient({ recordsEnabled = false }: { recordsEnabled
           expectedVersion = room.state_version;
           savePendingAction(room, { actionId, action: "makes", version: expectedVersion, makes });
         }
-        next = await postRoomAction("makes", { makes, ...(room.game_state.awaitingRoundStart ? { continue_round: true } : {}) }, room, actionId, expectedVersion);
+        next = await postRoomAction("makes", { makes, ...(awaitingRoundStart ? { continue_round: true } : {}) }, room, actionId, expectedVersion);
         savePendingAction(room, null);
       }
       else {
@@ -376,7 +378,7 @@ export function ClearTheStackClient({ recordsEnabled = false }: { recordsEnabled
   }
 
   async function startNextRound() {
-    if (busy || restoring || !room?.game_state.awaitingRoundStart) {
+    if (busy || restoring || !awaitingRoundStart) {
       if (!room && !busy && !restoring) {
         try { applyState(advanceStackRound(currentGameState())); }
         catch (e) { setJoinStatus(e instanceof Error ? e.message : "Could not start the next round."); }
@@ -388,7 +390,7 @@ export function ClearTheStackClient({ recordsEnabled = false }: { recordsEnabled
 
   function currentGameState(): StackState {
     return { ...initialStackState(distance, stackSize), phase, players, round,
-      awaitingRoundStart: room?.game_state.awaitingRoundStart ?? false, turn, match,
+      awaitingRoundStart, turn, match,
       currentSet: room?.game_state.currentSet ?? 1, setResults: room?.game_state.setResults ?? [],
       setsWon: room?.game_state.setsWon ?? players.map(() => 0), matchWinnerIndex: room?.game_state.matchWinnerIndex ?? null,
       matchTied: room?.game_state.matchTied ?? false };
@@ -515,7 +517,7 @@ export function ClearTheStackClient({ recordsEnabled = false }: { recordsEnabled
             <div className="mt-2 text-8xl font-black tracking-[-0.07em] text-white">{current.remaining}</div>
             <p className="mt-3 text-sm text-white/55">Throw all {current.remaining} remaining disc{current.remaining === 1 ? "" : "s"}. Then tap how many you made.{round > 0 && current.remaining > 0 ? ` This disc carried forward from Round ${round}.` : ""}</p>
           </div>
-          {room?.game_state.awaitingRoundStart && !roundConfirmed ? (
+          {awaitingRoundStart && !roundConfirmed ? (
             <div className="rounded-2xl border border-amber-200/20 bg-amber-200/[.06] p-5 text-center">
               <div className="text-xs font-black uppercase tracking-[.18em] text-amber-100/65">Round {round + 1} is ready</div>
               <p className="mt-2 text-sm text-white/60">Take your time. Start the next round when you are ready to throw.</p>
