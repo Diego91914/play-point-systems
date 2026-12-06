@@ -49,13 +49,21 @@ describe("Play Amplified social room readiness", () => {
     for (const marker of ["pps-chain-reaction-session", "pps-how-close-session", "pps-inside-man-session", "pps-on-my-list-session", "pps-all-about-you-session", "pps-holdem-", "play-point-trivia-host-connection-v2", "play-point-trivia-player-connection-v2"]) expect(resumeRuntime).toContain(marker);
   });
 
-  it("On My List guides the Surveyed Player directly to reveal controls after Got It", () => {
-    const moments = read("app/games/on-my-list/OnMyListMoments.tsx");
+  it("On My List lets only the Surveyed Player judge spoken guesses directly", () => {
     const client = read("app/games/on-my-list/OnMyListClient.tsx");
-    expect(moments).toContain("REVEAL_HIGHLIGHT_CLASSES");
-    expect(moments).toContain("revealButtons");
-    expect(moments).toContain("scrollIntoView");
-    expect(client).toContain("Tap the answer they guessed to reveal it and award its points.");
+    const server = read("lib/play-point-core/on-my-list-server.ts");
+    const moments = read("app/games/on-my-list/OnMyListMoments.tsx");
+    expect(client).toContain('game.status==="guessing"&&game.me.isSurveyed&&!a.revealed');
+    expect(client).toContain('act("reveal-answer",{index:i,turnKey:game.turnKey})');
+    expect(client).toContain('act("miss",{turnKey:game.turnKey})');
+    expect(client).not.toContain('act("got-it")');
+    expect(server).toContain('Only the Surveyed Player can judge guesses.');
+    expect(server).toContain('payload.turnKey !== turnKey(state)');
+    expect(server).toContain('g.score += a.points');
+    expect(server).toContain('state.misses[g.id] = (state.misses[g.id] ?? 0) + 1');
+    expect(server).not.toContain('action === "got-it"');
+    expect(moments).not.toContain("pendingHitBy");
+    expect(moments).toContain("ON THE LIST!");
   });
 
   it("All About You preserves its one-star, five-round preview contract", () => {
