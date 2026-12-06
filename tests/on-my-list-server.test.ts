@@ -4,6 +4,9 @@ import {
   createOnMyListRoom,
   getOnMyListRoom,
   joinOnMyListRoom,
+  issueOnMyListPlayerRecovery,
+  recoverOnMyListPlayer,
+  canRecoverOnMyListHost,
 } from "@/lib/play-point-core/on-my-list-server";
 
 vi.mock("@/lib/play-point-core/quick-score-supabase", () => {
@@ -94,6 +97,26 @@ describe("On My List Spotlight controls", () => {
     await expect(act(spotlight, "miss", { version })).rejects.toThrow("The turn changed");
     await expect(act(spotlight, "reveal-answer", { version: resumed.version, index: 0 }))
       .rejects.toThrow("Choose an unrevealed answer");
+  });
+
+  it("lets only the host issue a single-use link that restores an active guest seat", async () => {
+    const { act, read, host, spotlight, board, guesser, findPlayer } = await setupRoom();
+    const scored = await act(spotlight, "reveal-answer", { version: board.version, index: 0 });
+    const guest = guesser.playerId === host.playerId ? findPlayer(scored.currentGuesser?.id) : guesser;
+    await expect(canRecoverOnMyListHost(host.code, "host-account", false)).resolves.toBe(true);
+    await expect(canRecoverOnMyListHost(host.code, "other-account", false)).resolves.toBe(false);
+    await expect(issueOnMyListPlayerRecovery(host.code, guest.playerId, guest.token, guest.playerId)).rejects.toThrow("Only the host");
+    await expect(issueOnMyListPlayerRecovery(host.code, host.playerId, host.token, host.playerId)).rejects.toThrow("Choose a guest");
+    const { recovery } = await issueOnMyListPlayerRecovery(host.code, host.playerId, host.token, guest.playerId);
+    expect(JSON.stringify(await read(guest))).not.toContain("recovery");
+    const restored = await recoverOnMyListPlayer(host.code, recovery);
+    expect(restored.playerId).toBe(guest.playerId);
+    expect(restored.state.status).toBe("guessing");
+    expect(restored.state.players).toEqual(scored.players);
+    expect(restored.state.currentGuesser).toEqual(scored.currentGuesser);
+    expect(restored.state.answers[0].revealed).toBe(true);
+    await expect(read(guest)).rejects.toThrow("Invalid player session");
+    await expect(recoverOnMyListPlayer(host.code, recovery)).rejects.toThrow("expired or was used");
   });
 
   it("eliminates guessers at three misses, rotates the Spotlight, and invalidates rematch actions", async () => {

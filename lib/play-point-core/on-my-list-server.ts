@@ -9,7 +9,7 @@ import { scoreOnMyListAnswers } from "@/lib/play-point-core/on-my-list-scoring";
 import { assertPlayAmplifiedRoomActive } from "@/lib/play-point-core/play-amplified-room-state";
 
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-type Player = { id: string; name: string; tokenHash: string; score: number; seat: number };
+type Player = { id: string; name: string; tokenHash: string; score: number; seat: number; recovery?: { hash: string; expires: number } };
 type Answer = { text: string; points: number; revealed: boolean; foundBy: string | null };
 type State = {
   code: string;
@@ -139,7 +139,7 @@ function project({ state, version }: Row, viewer: string) {
   const { hostAccountId: _hostAccountId, questionPack: _questionPack, pendingHitBy: _pendingHitBy, ...publicState } = state;
   return {
     ...publicState,
-    players: state.players.map(({ tokenHash: _t, ...p }) => p),
+    players: state.players.map(({ tokenHash: _t, recovery: _recovery, ...p }) => p),
     answers,
     version,
     me: { id: viewer, isHost: state.hostPlayerId === viewer, isSurveyed: isSurvey },
@@ -193,12 +193,48 @@ export async function joinOnMyListRoom(codeValue: unknown, nameValue: unknown) {
   const code = cleanCode(codeValue), name = cleanName(nameValue), row = await read(code);
   if (!row) throw new Error("Room not found.");
   assertPlayAmplifiedRoomActive(row.state);
-  if (row.state.status !== "lobby") throw new Error("That game has already started. If you were already in this room, use Rejoin as Host or return on the device that still has your player session.");
+  if (row.state.status !== "lobby") throw new Error("That game has already started. If you already joined, open the original room link in the same browser or ask the host for a player rejoin link.");
   if (row.state.players.length >= 8) throw new Error("That room is full.");
   const token = playerToken(), id = randomUUID();
   row.state.players.push({ id, name, tokenHash: hash(token), score: 0, seat: row.state.players.length });
   const saved = await save(row, row.state);
   return { code, playerId: id, token, state: project(saved, id) };
+}
+
+export async function canRecoverOnMyListHost(codeValue: unknown, accountId: string, allowLegacyFounder: boolean) {
+  const row = await read(cleanCode(codeValue));
+  return Boolean(row && (row.state.hostAccountId === accountId || (!row.state.hostAccountId && allowLegacyFounder)));
+}
+
+export async function issueOnMyListPlayerRecovery(codeValue: unknown, hostId: string, token: string, playerId: unknown) {
+  const row = await read(cleanCode(codeValue));
+  if (!row) throw new Error("Room not found.");
+  const { state } = row;
+  auth(state, hostId, token);
+  assertPlayAmplifiedRoomActive(state);
+  if (state.hostPlayerId !== hostId) throw new Error("Only the host can create a rejoin link.");
+  const player = state.players.find(p => p.id === playerId && p.id !== hostId);
+  if (!player) throw new Error("Choose a guest player.");
+  const recovery = playerToken();
+  player.recovery = { hash: hash(recovery), expires: Date.now() + 15 * 60 * 1000 };
+  await save(row, state);
+  return { recovery };
+}
+
+export async function recoverOnMyListPlayer(codeValue: unknown, recovery: unknown) {
+  const code = cleanCode(codeValue), row = await read(code);
+  if (!row) throw new Error("Room not found.");
+  const { state } = row;
+  assertPlayAmplifiedRoomActive(state);
+  if (typeof recovery !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(recovery)) throw new Error("Ask the host for a new rejoin link.");
+  const player = state.players.find(p => p.id !== state.hostPlayerId && p.recovery &&
+    p.recovery.expires > Date.now() && tokenMatches(p.recovery.hash, recovery));
+  if (!player) throw new Error("This rejoin link expired or was used. Ask the host for a new one.");
+  const token = playerToken();
+  player.tokenHash = hash(token);
+  delete player.recovery;
+  const saved = await save(row, state);
+  return { code, playerId: player.id, token, state: project(saved, player.id) };
 }
 
 export async function recoverOnMyListHost(codeValue: unknown, accountId: string, allowLegacyFounder = false) {

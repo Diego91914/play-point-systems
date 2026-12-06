@@ -13,8 +13,32 @@ const KEY="pps-on-my-list-session",MIN=5,MAX=10;
 
 export function OnMyListClient(){
 const[game,setGame]=useState<Game|null>(null),[session,setSession]=useState<Session|null>(null),[name,setName]=useState(""),[code,setCode]=useState(""),[draft,setDraft]=useState<string[]>(Array(MAX).fill("")),[busy,setBusy]=useState(false),[error,setError]=useState("");
+const [recovery,setRecovery]=useState("");
+const [canRecoverHost,setCanRecoverHost]=useState(false);
+const [guestLink,setGuestLink]=useState<{name:string;url:string}|null>(null);
 const request=useCallback(async(url:string,init?:RequestInit)=>{const r=await fetch(url,{...init,cache:"no-store",headers:{"content-type":"application/json",...(init?.headers||{})}});const j=await r.json();if(!r.ok)throw new Error(j.error||"Something went wrong.");return j},[]);
-useEffect(()=>{const q=new URLSearchParams(location.search).get("code");if(q)setCode(q.toUpperCase());try{const raw=localStorage.getItem(KEY);if(raw)setSession(JSON.parse(raw))}catch{}},[]);
+useEffect(()=>{
+  const roomCode=new URLSearchParams(location.search).get("code")?.toUpperCase();
+  if(roomCode)setCode(roomCode);
+  const recovery=new URLSearchParams(location.hash.slice(1)).get("rejoin");
+  if(recovery){setRecovery(recovery);return;}
+  try{
+    const raw=localStorage.getItem(KEY);
+    if(raw){
+      const saved=JSON.parse(raw) as Session;
+      if(roomCode && saved.code===roomCode)setSession(saved);
+    }
+  }catch{}
+},[]);
+useEffect(()=>{
+  setCanRecoverHost(false);
+  if(game||recovery||!/^[A-Z2-9]{6}$/.test(code))return;
+  const controller=new AbortController();
+  void request("/api/games/on-my-list",{
+    method:"POST",signal:controller.signal,body:JSON.stringify({intent:"host_rejoin_status",code}),
+  }).then(j=>{if(!controller.signal.aborted)setCanRecoverHost(j.canRecoverHost===true)}).catch(()=>{});
+  return()=>controller.abort();
+},[code,game,recovery,request]);
 const actionPending=useRef(false);
 const acceptState=useCallback((next:Game)=>{
   setGame(current=>current?.code===next.code && current.me.id===next.me.id &&
@@ -35,7 +59,29 @@ useEffect(()=>{
   void poll();
   return()=>{cancelled=true;clearTimeout(timer)};
 },[acceptState,request,session]);
-async function open(intent:"create"|"join"|"rejoin_host"){setBusy(true);setError("");try{const j=await request("/api/games/on-my-list",{method:"POST",body:JSON.stringify({intent,name,code})});const s={code:j.code,playerId:j.playerId,token:j.token};saveBrowserGameSession(KEY, s);setSession(s);acceptState(j.state);history.replaceState(null,"",`/games/on-my-list?code=${j.code}`)}catch(e){setError(e instanceof Error?e.message:"Unable to join.")}finally{setBusy(false)}}
+async function open(intent:"create"|"join"|"rejoin_host"|"rejoin_player"){setBusy(true);setError("");try{const j=await request("/api/games/on-my-list",{method:"POST",body:JSON.stringify({intent,name,code,recovery})});const s={code:j.code,playerId:j.playerId,token:j.token};saveBrowserGameSession(KEY, s);setSession(s);acceptState(j.state);history.replaceState(null,"",`/games/on-my-list?code=${j.code}`)}catch(e){setError(e instanceof Error?e.message:"Unable to join.")}finally{setBusy(false)}}
+async function makeGuestLink(player:Player){
+  if(!session||actionPending.current)return;
+  actionPending.current=true;
+  setBusy(true);
+  setError("");
+  setGuestLink(null);
+  try{
+    const j=await request("/api/games/on-my-list",{
+      method:"POST",
+      body:JSON.stringify({intent:"issue_player_recovery",...session,targetPlayerId:player.id}),
+    });
+    const url=new URL("/games/on-my-list",window.location.origin);
+    url.searchParams.set("code",session.code);
+    url.hash=new URLSearchParams({rejoin:j.recovery}).toString();
+    setGuestLink({name:player.name,url:url.toString()});
+  }catch(e){
+    setError(e instanceof Error?e.message:"Unable to create a rejoin link.");
+  }finally{
+    actionPending.current=false;
+    setBusy(false);
+  }
+}
 async function act(action:string,payload:Record<string,unknown>={}){
   if(!session||actionPending.current)return;
   actionPending.current=true;
@@ -58,10 +104,35 @@ const sorted=useMemo(()=>[...(game?.players??[])].sort((a,b)=>b.score-a.score||a
 const joinUrl=game&&typeof window!=="undefined"?`${window.location.origin}/games/on-my-list?code=${game.code}`:"";
 const validCode=/^[A-Z2-9]{6}$/.test(code);
 
-if(!game)return <main className="px-5 py-10 sm:px-8"><div className="mx-auto max-w-xl rounded-[32px] border border-cyan-300/20 bg-cyan-300/[.06] p-7"><div className="flex items-center justify-between gap-3"><div className="text-xs font-black uppercase tracking-[.24em] text-cyan-200">Play Point Family Games</div><PhoneGameRules game="on-my-list"/></div><h1 className="mt-3 text-5xl font-black tracking-tight text-white">On My List</h1><p className="mt-4 leading-7 text-white/65">One person builds the hidden board. Everyone else tries to uncover what made their list before three misses knock them out.</p><input className="mt-7 w-full rounded-2xl border border-white/15 bg-black/30 px-4 py-4 text-lg text-white" placeholder="Your first name" value={name} onChange={e=>setName(e.target.value)}/>{!validCode&&<><button disabled={busy} onClick={()=>open("create")} className="mt-3 w-full rounded-2xl bg-cyan-300 px-5 py-4 font-black text-slate-950 disabled:opacity-40">CREATE FAMILY GAME</button><div className="my-5 text-center text-xs font-black uppercase tracking-widest text-white/35">or join a table</div></>}<input className={`${validCode?"mt-3":""} w-full rounded-2xl border border-white/15 bg-black/30 px-4 py-4 text-center text-xl font-black uppercase tracking-[.3em] text-white`} placeholder="ROOM CODE" value={code} onChange={e=>setCode(e.target.value.toUpperCase().replace(/[^A-Z2-9]/g,"").slice(0,6))}/><button disabled={busy||!validCode} onClick={()=>open("join")} className="mt-3 w-full rounded-2xl border border-white/15 px-5 py-4 font-black text-white disabled:opacity-40">JOIN GAME</button>{validCode&&<div className="mt-4 rounded-2xl border border-amber-300/20 bg-amber-300/[.07] p-4"><div className="text-sm font-black text-amber-100">Already in this game?</div><p className="mt-1 text-xs leading-5 text-white/55">If you are the host and lost your session after signing out, closing the browser, or switching devices, reclaim your original host seat.</p><button disabled={busy} onClick={()=>open("rejoin_host")} className="mt-3 w-full rounded-xl border border-amber-300/30 bg-amber-300/12 px-4 py-3 text-sm font-black text-amber-50 disabled:opacity-40">REJOIN AS HOST</button></div>}{error&&<p className="mt-4 text-sm text-rose-200">{error}</p>}</div></main>;
+if(!game&&recovery)return (
+  <main className="mx-auto max-w-xl px-5 py-10">
+    <h1 className="text-3xl font-black text-white">Rejoin On My List</h1>
+    <p className="mt-3 text-white/70">Return to your original seat in room {code}.</p>
+    <button disabled={busy||!validCode} onClick={()=>open("rejoin_player")} className="mt-5 w-full rounded-2xl bg-cyan-300 px-4 py-4 font-black text-slate-950 disabled:opacity-40">REJOIN GAME</button>
+    {error&&<p role="alert" className="mt-4 text-rose-200">{error}</p>}
+  </main>
+);
+
+if(!game)return <main className="px-5 py-10 sm:px-8"><div className="mx-auto max-w-xl rounded-[32px] border border-cyan-300/20 bg-cyan-300/[.06] p-7"><div className="flex items-center justify-between gap-3"><div className="text-xs font-black uppercase tracking-[.24em] text-cyan-200">Play Point Family Games</div><PhoneGameRules game="on-my-list"/></div><h1 className="mt-3 text-5xl font-black tracking-tight text-white">On My List</h1><p className="mt-4 leading-7 text-white/65">One person builds the hidden board. Everyone else tries to uncover what made their list before three misses knock them out.</p><input className="mt-7 w-full rounded-2xl border border-white/15 bg-black/30 px-4 py-4 text-lg text-white" placeholder="Your first name" value={name} onChange={e=>setName(e.target.value)}/>{!validCode&&<><button disabled={busy} onClick={()=>open("create")} className="mt-3 w-full rounded-2xl bg-cyan-300 px-5 py-4 font-black text-slate-950 disabled:opacity-40">CREATE FAMILY GAME</button><div className="my-5 text-center text-xs font-black uppercase tracking-widest text-white/35">or join a table</div></>}<input className={`${validCode?"mt-3":""} w-full rounded-2xl border border-white/15 bg-black/30 px-4 py-4 text-center text-xl font-black uppercase tracking-[.3em] text-white`} placeholder="ROOM CODE" value={code} onChange={e=>setCode(e.target.value.toUpperCase().replace(/[^A-Z2-9]/g,"").slice(0,6))}/><button disabled={busy||!validCode} onClick={()=>open("join")} className="mt-3 w-full rounded-2xl border border-white/15 px-5 py-4 font-black text-white disabled:opacity-40">JOIN GAME</button>{validCode&&!canRecoverHost&&<p className="mt-4 text-sm text-white/65">Already playing? Open your original room link in the same browser or ask the host for a player rejoin link.</p>}{validCode&&canRecoverHost&&<div className="mt-4 rounded-2xl border border-amber-300/20 bg-amber-300/[.07] p-4"><div className="text-sm font-black text-amber-100">Already in this game?</div><p className="mt-1 text-xs leading-5 text-white/55">If you are the host and lost your session after signing out, closing the browser, or switching devices, reclaim your original host seat.</p><button disabled={busy} onClick={()=>open("rejoin_host")} className="mt-3 w-full rounded-xl border border-amber-300/30 bg-amber-300/12 px-4 py-3 text-sm font-black text-amber-50 disabled:opacity-40">REJOIN AS HOST</button></div>}{error&&<p className="mt-4 text-sm text-rose-200">{error}</p>}</div></main>;
 
 return <main className="px-4 py-7 sm:px-8"><div className="mx-auto max-w-3xl"><header className="flex items-center justify-between gap-4"><div><div className="text-xs font-black uppercase tracking-[.2em] text-cyan-200">On My List</div><div className="mt-1 text-sm text-white/50">Room <b className="text-white">{game.code}</b></div></div><div className="flex items-center gap-2"><PhoneGameRules game="on-my-list"/><div className="text-right text-xs text-white/45">{game.status==="lobby"?"Lobby":`Board ${Math.min(game.round+1,game.maxRounds)} of ${game.maxRounds}`}</div></div></header>
 <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">{game.players.map(p=><div key={p.id} className={`rounded-2xl border p-3 ${game.surveyed?.id===p.id&&game.status!=="lobby"?"border-amber-300/40 bg-amber-300/10":"border-white/10 bg-white/[.03]"}`}><div className="truncate text-sm font-bold text-white">{p.name}{p.id===session?.playerId?" · You":""}</div><div className="mt-1 flex items-end justify-between"><span className="text-2xl font-black text-cyan-100">{p.score}</span>{game.status==="guessing"&&p.id!==game.surveyed?.id&&<span className={`text-xs font-black ${(game.misses[p.id]??0)>=3?"text-rose-300":"text-white/45"}`}>{(game.misses[p.id]??0)>=3?"OUT":`${game.misses[p.id]??0}/3 MISS`}</span>}</div></div>)}</div>
+
+{game.me.isHost&&game.players.length>1&&(
+  <details className="mt-4 rounded-2xl border border-white/15 p-4 text-white">
+    <summary className="cursor-pointer font-bold">Help a player rejoin</summary>
+    <p className="mt-2 text-sm text-white/70">Choose the player and share their one-time link privately. It expires in 15 minutes.</p>
+    <div className="mt-3 flex flex-wrap gap-2">
+      {game.players.filter(player=>player.id!==game.me.id).map(player=>(
+        <button key={player.id} type="button" disabled={busy} onClick={()=>makeGuestLink(player)} className="rounded-xl border border-cyan-300/40 px-3 py-2 text-sm font-bold text-cyan-100 disabled:opacity-40">{player.name}</button>
+      ))}
+    </div>
+    {guestLink&&<label className="mt-3 block text-sm font-bold">
+      Rejoin link for {guestLink.name}
+      <input readOnly value={guestLink.url} onFocus={event=>event.currentTarget.select()} className="mt-1 w-full rounded-lg border border-white/20 bg-black/30 p-2 text-white"/>
+    </label>}
+  </details>
+)}
 
 {game.status==="lobby"&&<section className="mt-6 rounded-[28px] border border-white/10 bg-white/[.04] p-6"><h2 className="text-2xl font-black text-white">Get everyone in</h2><p className="mt-2 text-sm leading-6 text-white/60">The Spotlight Player creates a ranked board with 5–10 answers. Ten is encouraged, but never required. Every board has the same 55-point value, with higher-ranked answers worth more. Three misses and you are out for that board. Two players can play heads-up.</p><RoomJoinPanel code={game.code} joinUrl={joinUrl} gameName="On My List" players={game.players} currentPlayerId={session?.playerId} isHost={game.me.isHost} minPlayers={2} busy={busy} onStart={()=>act("start")}/></section>}
 
