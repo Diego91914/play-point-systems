@@ -63,8 +63,8 @@ function Scene({ kind }: { kind: SceneKind }) {
   return <svg aria-hidden="true" viewBox="0 0 320 190" className={common}><path d="M35 48h250v112H35z" fill="currentColor" opacity=".09"/><path d="M35 82h250M97 48v112M223 48v112" stroke="currentColor" strokeWidth="5" opacity=".25"/><circle cx="95" cy="118" r="17" fill="currentColor" opacity=".5"/><circle cx="225" cy="118" r="17" fill="currentColor" opacity=".5"/><rect x="123" y="84" width="74" height="50" rx="12" fill="currentColor" opacity=".35"/><text x="148" y="119" fill="currentColor" fontSize="34" fontWeight="900">?</text></svg>;
 }
 
-export function EditorialGameCoverArt({ gameId, immersive = false }: { gameId: string; immersive?: boolean }) {
-  if (gameId === "on-my-list") return <OnMyListCoverArt />;
+export function EditorialGameCoverArt({ gameId, immersive = false, tile = false }: { gameId: string; immersive?: boolean; tile?: boolean }) {
+  if (gameId === "on-my-list") return <OnMyListCoverArt tile={tile} />;
 
   const cover = covers[gameId];
   if (!cover) throw new Error(`Missing game cover identity: ${gameId}`);
