@@ -73,7 +73,7 @@ function question(state: State) {
   return ON_MY_LIST_QUESTIONS.find(q => q.id === id) ?? null;
 }
 function currentGuesser(state: State) {
-  if (state.status !== "guessing" || state.pendingHitBy) return null;
+  if (state.status !== "guessing") return null;
   for (let n = 0; n < state.guessOrder.length; n++) {
     const idx = (state.turnIndex + n) % state.guessOrder.length, id = state.guessOrder[idx];
     if ((state.misses[id] ?? 0) < 3) {
@@ -82,6 +82,9 @@ function currentGuesser(state: State) {
     }
   }
   return null;
+}
+function turnKey(state: State) {
+  return `${state.round}:${state.answers.filter(a => a.revealed).length + Object.values(state.misses).reduce((sum, n) => sum + n, 0)}`;
 }
 function advance(state: State) {
   if (!state.guessOrder.length) return;
@@ -141,10 +144,8 @@ function project(state: State, viewer: string) {
     ...publicState,
     players: state.players.map(({ tokenHash: _t, ...p }) => p),
     answers,
-    pendingHitBy: state.pendingHitBy ? {
-      id: state.pendingHitBy,
-      name: state.players.find(p => p.id === state.pendingHitBy)?.name ?? "Player",
-    } : null,
+    pendingHitBy: null,
+    turnKey: turnKey(state),
     me: { id: viewer, isHost: state.hostPlayerId === viewer, isSurveyed: isSurvey },
     surveyed: s ? { id: s.id, name: s.name } : null,
     currentGuesser: (() => {
@@ -283,38 +284,33 @@ export async function actOnMyListRoom(codeValue: unknown, id: string, token: str
     state.status = "guessing";
     state.message = `${currentGuesser(state)?.name ?? "A player"} guesses first.`;
   }
-  else if (action === "got-it") {
+  else if (action === "miss" || action === "reveal-answer") {
+    if (state.status !== "guessing" || !s || s.id !== id) throw new Error("Only the Surveyed Player can judge guesses.");
+    if (payload.turnKey !== turnKey(state)) throw new Error("The turn changed. Try again.");
     const g = currentGuesser(state);
-    if (state.status !== "guessing" || !g || g.id !== id) throw new Error("It is not your turn.");
-    if (state.pendingHitBy) throw new Error("Waiting for the Surveyed Player to reveal the answer.");
-    state.pendingHitBy = id;
-    state.message = `${g.name} got one. Surveyed Player: reveal it.`;
-  }
-  else if (action === "miss") {
-    const g = currentGuesser(state);
-    if (state.status !== "guessing" || !g || g.id !== id) throw new Error("It is not your turn.");
-    state.misses[id] = (state.misses[id] ?? 0) + 1;
-    if (allOut(state)) endRound(state);
-    else {
-      advance(state);
-      state.message = state.misses[id] >= 3 ? `${g.name} is out for this board.` : `${g.name} has ${state.misses[id]} miss.`;
-    }
-  }
-  else if (action === "reveal-answer") {
-    if (state.status !== "guessing" || !s || s.id !== id || !state.pendingHitBy) throw new Error("There is no hit to confirm.");
-    const index = Number(payload.index);
-    const a = state.answers[index];
-    if (!Number.isInteger(index) || !a || a.revealed) throw new Error("Choose an unrevealed answer.");
-    const finder = state.players.find(p => p.id === state.pendingHitBy);
-    if (!finder) throw new Error("Guesser missing.");
-    a.revealed = true;
-    a.foundBy = finder.id;
-    finder.score += a.points;
-    state.pendingHitBy = null;
-    if (boardDone(state)) endRound(state);
-    else {
-      advance(state);
-      state.message = `${finder.name} scored ${a.points}. Next guess.`;
+    if (!g) throw new Error("No active guesser.");
+    if (action === "miss") {
+      state.pendingHitBy = null;
+      state.misses[g.id] = (state.misses[g.id] ?? 0) + 1;
+      if (allOut(state)) endRound(state);
+      else {
+        advance(state);
+        state.message = state.misses[g.id] >= 3 ? `${g.name} is out for this board.` : `${g.name} has ${state.misses[g.id]} miss.`;
+      }
+    } else {
+      const index = payload.index;
+      if (typeof index !== "number" || !Number.isInteger(index)) throw new Error("Choose an unrevealed answer.");
+      const a = state.answers[index];
+      if (!a || a.revealed) throw new Error("Choose an unrevealed answer.");
+      a.revealed = true;
+      a.foundBy = g.id;
+      g.score += a.points;
+      state.pendingHitBy = null;
+      if (boardDone(state)) endRound(state);
+      else {
+        advance(state);
+        state.message = `${g.name} scored ${a.points}. Next guess.`;
+      }
     }
   }
   else if (action === "next") {
