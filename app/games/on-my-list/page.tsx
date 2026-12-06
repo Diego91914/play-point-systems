@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { SiteShell } from "@/app/components/SiteShell";
 import { RoomInviteSessionGuard } from "@/app/games/_components/RoomInviteSessionGuard";
 import { RulesCorner } from "@/app/games/_components/RulesCorner";
-import { SocialRoomController } from "@/app/games/_components/SocialRoomController";
 import { GameAtmosphere } from "@/app/games/_components/GameAtmosphere";
 import { OnMyListClient } from "./OnMyListClient";
 import { OnMyListMoments } from "./OnMyListMoments";
@@ -21,11 +20,6 @@ export default function Page() {
           <OnMyListClient />
           <OnMyListMoments />
           <RulesCorner game="on-my-list" />
-          <SocialRoomController
-            game="on-my-list"
-            storageKey="pps-on-my-list-session"
-            roomApiBase="/api/games/on-my-list"
-          />
         </RoomInviteSessionGuard>
       </GameAtmosphere>
     </SiteShell>

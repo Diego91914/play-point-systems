@@ -1,6 +1,7 @@
 "use client";
 import { saveBrowserGameSession } from "../_components/browser-session-store";
 import { useCallback,useEffect,useMemo,useRef,useState } from "react";
+import { SocialRoomController } from "@/app/games/_components/SocialRoomController";
 import { RoomJoinPanel } from "@/app/games/_components/RoomJoinPanel";
 
 type Player={id:string;name:string;score:number;seat:number};
@@ -14,6 +15,7 @@ export function OnMyListClient(){
 const[game,setGame]=useState<Game|null>(null),[session,setSession]=useState<Session|null>(null),[name,setName]=useState(""),[code,setCode]=useState(""),[draft,setDraft]=useState<string[]>(Array(MAX).fill("")),[busy,setBusy]=useState(false),[error,setError]=useState("");
 const [recovery,setRecovery]=useState("");
 const [canRecoverHost,setCanRecoverHost]=useState(false);
+const [guestLinkError,setGuestLinkError]=useState("");
 const [guestLink,setGuestLink]=useState<{name:string;url:string}|null>(null);
 const request=useCallback(async(url:string,init?:RequestInit)=>{const r=await fetch(url,{...init,cache:"no-store",headers:{"content-type":"application/json",...(init?.headers||{})}});const j=await r.json();if(!r.ok)throw new Error(j.error||"Something went wrong.");return j},[]);
 useEffect(()=>{
@@ -63,7 +65,7 @@ async function makeGuestLink(player:Player){
   if(!session||actionPending.current)return;
   actionPending.current=true;
   setBusy(true);
-  setError("");
+  setGuestLinkError("");
   setGuestLink(null);
   try{
     const j=await request("/api/games/on-my-list",{
@@ -75,7 +77,7 @@ async function makeGuestLink(player:Player){
     url.hash=new URLSearchParams({rejoin:j.recovery}).toString();
     setGuestLink({name:player.name,url:url.toString()});
   }catch(e){
-    setError(e instanceof Error?e.message:"Unable to create a rejoin link.");
+    setGuestLinkError(e instanceof Error?e.message:"Unable to create a rejoin link.");
   }finally{
     actionPending.current=false;
     setBusy(false);
@@ -103,6 +105,7 @@ const sorted=useMemo(()=>[...(game?.players??[])].sort((a,b)=>b.score-a.score||a
 const joinUrl=game&&typeof window!=="undefined"?`${window.location.origin}/games/on-my-list?code=${game.code}`:"";
 const validCode=/^[A-Z2-9]{6}$/.test(code);
 
+function renderGame(){
 if(!game&&recovery)return (
   <main className="mx-auto max-w-xl px-5 py-10">
     <h1 className="text-3xl font-black text-white">Rejoin On My List</h1>
@@ -116,22 +119,6 @@ if(!game)return <main className="px-5 py-10 sm:px-8"><div className="mx-auto max
 
 return <main className="px-4 py-7 sm:px-8"><div className="mx-auto max-w-3xl"><header className="flex items-center justify-between gap-4"><div><div className="text-xs font-black uppercase tracking-[.2em] text-cyan-200">On My List</div><div className="mt-1 text-sm text-white/50">Room <b className="text-white">{game.code}</b></div></div><div className="flex items-center gap-2"><div className="text-right text-xs text-white/45">{game.status==="lobby"?"Lobby":`Board ${Math.min(game.round+1,game.maxRounds)} of ${game.maxRounds}`}</div></div></header>
 <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">{game.players.map(p=><div key={p.id} className={`rounded-2xl border p-3 ${game.surveyed?.id===p.id&&game.status!=="lobby"?"border-amber-300/40 bg-amber-300/10":"border-white/10 bg-white/[.03]"}`}><div className="truncate text-sm font-bold text-white">{p.name}{p.id===session?.playerId?" · You":""}</div><div className="mt-1 flex items-end justify-between"><span className="text-2xl font-black text-cyan-100">{p.score}</span>{game.status==="guessing"&&p.id!==game.surveyed?.id&&<span className={`text-xs font-black ${(game.misses[p.id]??0)>=3?"text-rose-300":"text-white/45"}`}>{(game.misses[p.id]??0)>=3?"OUT":`${game.misses[p.id]??0}/3 MISS`}</span>}</div></div>)}</div>
-
-{game.me.isHost&&game.players.length>1&&(
-  <details className="mt-4 rounded-2xl border border-white/15 p-4 text-white">
-    <summary className="cursor-pointer font-bold">Help a player rejoin</summary>
-    <p className="mt-2 text-sm text-white/70">Choose the player and share their one-time link privately. It expires in 15 minutes.</p>
-    <div className="mt-3 flex flex-wrap gap-2">
-      {game.players.filter(player=>player.id!==game.me.id).map(player=>(
-        <button key={player.id} type="button" disabled={busy} onClick={()=>makeGuestLink(player)} className="rounded-xl border border-cyan-300/40 px-3 py-2 text-sm font-bold text-cyan-100 disabled:opacity-40">{player.name}</button>
-      ))}
-    </div>
-    {guestLink&&<label className="mt-3 block text-sm font-bold">
-      Rejoin link for {guestLink.name}
-      <input readOnly value={guestLink.url} onFocus={event=>event.currentTarget.select()} className="mt-1 w-full rounded-lg border border-white/20 bg-black/30 p-2 text-white"/>
-    </label>}
-  </details>
-)}
 
 {game.status==="lobby"&&<section className="mt-6 rounded-[28px] border border-white/10 bg-white/[.04] p-6"><h2 className="text-2xl font-black text-white">Get everyone in</h2><p className="mt-2 text-sm leading-6 text-white/60">The Spotlight Player creates a ranked board with 5–10 answers. Ten is encouraged, but never required. Every board has the same 55-point value, with higher-ranked answers worth more. Three misses and you are out for that board. Two players can play heads-up.</p><RoomJoinPanel code={game.code} joinUrl={joinUrl} gameName="On My List" players={game.players} currentPlayerId={session?.playerId} isHost={game.me.isHost} minPlayers={2} busy={busy} onStart={()=>act("start")}/></section>}
 
@@ -163,4 +150,32 @@ return canReveal?<button key={i} type="button" disabled={busy||!game.currentGues
 
 {game.status==="finished"&&<section className="mt-6 rounded-[28px] border border-emerald-300/20 bg-emerald-300/10 p-6 text-center"><div className="text-xs font-black uppercase tracking-widest text-emerald-100">Final score</div><h2 className="mt-2 text-3xl font-black text-white">{sorted[0]?.name} knew what was On My List!</h2><div className="mt-5 space-y-2">{sorted.map((p,i)=><div key={p.id} className="flex items-center justify-between rounded-2xl bg-black/20 px-4 py-3"><span className="font-bold text-white">{i+1}. {p.name}</span><span className="text-xl font-black text-emerald-100">{p.score}</span></div>)}</div>{game.me.isHost&&<button onClick={()=>act("restart")} className="mt-5 w-full rounded-2xl bg-white px-4 py-4 font-black text-slate-950">PLAY AGAIN</button>}</section>}
 {error&&<p className="mt-4 text-center text-sm text-rose-200">{error}</p>}<p className="mt-5 text-center text-xs text-white/35">{game.message}</p></div></main>
+}
+
+return (
+  <>
+    {renderGame()}
+    <SocialRoomController
+      game="on-my-list"
+      storageKey={KEY}
+      roomApiBase="/api/games/on-my-list"
+      hostActions={game?.me.isHost&&game.players.length>1&&(
+        <details className="mb-2 rounded-2xl border border-cyan-300/30 bg-cyan-300/[.06] p-3 text-cyan-50">
+          <summary className="cursor-pointer font-bold">REJOIN A PLAYER</summary>
+          <p className="mt-2 text-sm text-white/70">Choose the player and share their one-time link privately. It expires in 15 minutes.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {game.players.filter(player=>player.id!==game.me.id).map(player=>(
+              <button key={player.id} type="button" disabled={busy} onClick={()=>makeGuestLink(player)} className="rounded-xl border border-cyan-300/40 px-3 py-2 text-sm font-bold text-cyan-100 disabled:opacity-40">{player.name}</button>
+            ))}
+          </div>
+          {guestLink&&<label className="mt-3 block text-sm font-bold">
+            Rejoin link for {guestLink.name}
+            <input readOnly value={guestLink.url} onFocus={event=>event.currentTarget.select()} className="mt-1 w-full rounded-lg border border-white/20 bg-black/30 p-2 text-white"/>
+          </label>}
+          {guestLinkError&&<p role="alert" className="mt-2 text-sm text-rose-200">{guestLinkError}</p>}
+        </details>
+      )}
+    />
+  </>
+);
 }
