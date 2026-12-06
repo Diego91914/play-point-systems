@@ -1,3 +1,5 @@
+import { OnMyListCoverArt } from "./OnMyListCoverArt";
+
 type CoverMotif =
   | "chain"
   | "gauge"
@@ -40,7 +42,6 @@ type CoverIdentity = {
 const covers: Record<string, CoverIdentity> = {
   "chain-reaction": { kicker: "SOCIAL", mark: "CHAIN", frame: "from-cyan-400/50 via-slate-950 to-violet-700/45", ink: "text-cyan-50", motif: "chain" },
   "how-close": { kicker: "1 TO 100", mark: "HOW CLOSE?", frame: "from-amber-300/50 via-rose-950 to-fuchsia-700/45", ink: "text-amber-50", motif: "gauge" },
-  "on-my-list": { kicker: "RANK IT", mark: "#1?", frame: "from-fuchsia-500/45 via-slate-950 to-cyan-700/35", ink: "text-fuchsia-50", motif: "ranked" },
   "all-about-you": { kicker: "GUEST OF HONOR", mark: "YOU", frame: "from-amber-300/45 via-rose-950 to-pink-600/40", ink: "text-amber-50", motif: "spotlight" },
   "inside-man": { kicker: "SOCIAL DEDUCTION", mark: "INSIDE MAN", frame: "from-red-600/45 via-slate-950 to-cyan-700/35", ink: "text-red-50", motif: "spy" },
   "thats-your-story": { kicker: "WRITE · VOTE · REVEAL", mark: "YOUR STORY?", frame: "from-amber-600/45 via-violet-950 to-slate-950", ink: "text-amber-100", motif: "ranked" },
@@ -236,6 +237,8 @@ function CoverGlyph({ motif }: { motif: CoverMotif }) {
 }
 
 export function GameCoverArt({ gameId }: { gameId: string }) {
+  if (gameId === "on-my-list") return <OnMyListCoverArt />;
+
   const cover = covers[gameId];
   if (!cover) throw new Error(`Missing game cover identity: ${gameId}`);
 
