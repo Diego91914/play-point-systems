@@ -66,7 +66,7 @@ describe("That's Your Story Phase 1 selection and Phase 2 voting", () => {
     submit(state, "p1", "Second answer");
     submit(state, "p2", "Third answer");
     const viewer = projectStory(state, "p0");
-    expect(viewer.entries).toHaveLength(5);
+    expect(viewer.entries).toHaveLength(6);
     expect(viewer.entries.find((entry) => entry.ownInitial)?.id).toBe(first.id);
     expect(viewer.entries.every((entry) => !("initialVotes" in entry))).toBe(true);
     expect(viewer.entries.every((entry) => !("authors" in entry))).toBe(true);
@@ -89,7 +89,7 @@ describe("That's Your Story Phase 1 selection and Phase 2 voting", () => {
 
     for (const player of state.players) submit(state, player.id, `Story from ${player.name}`);
     const decoys = state.entries.filter((entry) => entry.authorIds.length === 0);
-    expect(decoys).toHaveLength(2);
+    expect(decoys).toHaveLength(3);
     const ballot = projectStory(state, "p0").entries;
     for (const decoy of decoys) {
       expect(ballot.find((entry) => entry.id === decoy.id)).toEqual({
@@ -171,29 +171,37 @@ describe("That's Your Story Phase 1 selection and Phase 2 voting", () => {
     submit(state, "p1", choice(state, 1));
     submit(state, "p2", "My own distinct answer");
     expect(answer.originalAuthorIds).toEqual([]);
-    expect(state.entries).toHaveLength(4);
+    expect(state.entries).toHaveLength(6);
   });
 
-  it("bypasses Phase 2 for one unique answer and gives unanimous submitters the shared total without bonus", () => {
+  it("opens voting with three computer answers when everyone submits the same story", () => {
     const state = writing(3);
     const answer = "The same original answer from everyone";
-    submit(state, "p0", answer);
+    const own = submit(state, "p0", answer);
     submit(state, "p1", " THE SAME ORIGINAL ANSWER FROM EVERYONE ");
     submit(state, "p2", answer.toUpperCase());
+    expect(state.phase).toBe("voting");
+    expect(state.entries).toHaveLength(4);
+    const decoys = state.entries.filter((entry) => entry.authorIds.length === 0);
+    state.players.forEach((player, index) => vote(state, player.id, decoys[index].id));
     expect(state.phase).toBe("reveal");
-    expect(state.entries).toHaveLength(1);
-    expect(state.entries[0].totalVotes).toBe(3);
-    expect(state.entries[0].bonusEarned).toBe(false);
+    expect(own.totalVotes).toBe(3);
+    expect(own.bonusEarned).toBe(false);
     expect(state.roundPoints).toEqual({ p0: 3, p1: 3, p2: 3 });
-    expect(state.votes).toEqual({});
   });
 
-  it("bypasses voting for one answer when the host advances inactive players", () => {
+  it("keeps one submitted story and three distinct computer answers on the ballot", () => {
     const state = writing(3);
-    submit(state, "p0", "One submitted answer");
+    const own = submit(state, "p0", choice(state));
     act(state, "p0", "open-voting");
+    expect(state.phase).toBe("voting");
+    expect(state.entries).toHaveLength(4);
+    expect(new Set(state.entries.map((entry) => entry.text)).size).toBe(4);
+    expect(() => vote(state, "p1", own.id)).toThrow("Submit a Phase 1 answer");
+    const decoy = state.entries.find((entry) => entry.authorIds.length === 0)!;
+    vote(state, "p0", decoy.id);
     expect(state.phase).toBe("reveal");
-    expect(state.roundPoints).toEqual({ p0: 2 });
+    expect(state.roundPoints).toEqual({ p0: 1 });
   });
 
   it("locks the first vote, disallows duplicate scoring, and lets the host close partial voting", () => {
@@ -221,7 +229,7 @@ describe("That's Your Story Phase 1 selection and Phase 2 voting", () => {
     )));
     expect(state.phase).toBe("voting");
     expect(state.submissions).toHaveLength(count);
-    expect(state.entries).toHaveLength(count + 2);
+    expect(state.entries).toHaveLength(count + (count <= 3 ? 3 : 2));
 
     const target = state.entries.find((entry) => entry.authorIds[0] === "p0")!;
     await Promise.all(state.players.map((candidate) => Promise.resolve().then(() => {

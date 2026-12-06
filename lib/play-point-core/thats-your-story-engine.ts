@@ -103,7 +103,8 @@ function finishVoting(state: StoryState) {
   });
   const highest = Math.max(0, ...totals);
   const winners = state.entries.filter((entry) => entry.totalVotes === highest);
-  const unanimous = state.submissions.length === state.players.length && state.entries.length === 1;
+  const unanimous = state.submissions.length === state.players.length &&
+    state.entries.filter((entry) => entry.authorIds.length > 0).length === 1;
   const outrightWinner = !unanimous && winners.length === 1 ? winners[0] : null;
   for (const entry of state.entries) {
     entry.bonusEarned = entry.id === outrightWinner?.id && entry.originalAuthorIds.length > 0;
@@ -121,15 +122,18 @@ function finishVoting(state: StoryState) {
 function openVoting(state: StoryState) {
   if (state.entries.length === 0) throw new Error("At least one answer is needed to close Phase 1.");
   state.phase = "voting";
-  if (state.entries.length === 1) {
-    finishVoting(state);
-    return;
-  }
-
   const submittedTexts = state.entries.map((entry) => entry.text);
-  const decoys = shuffleStoryItems(storyChoicesFor(state.edition, state.promptOrder[state.round]))
+  const decoyCount = submittedTexts.length <= 3 ? 3 : 2;
+  const candidates = shuffleStoryItems(storyChoicesFor(state.edition, state.promptOrder[state.round]));
+  // Keep the ballot full when a submission happens to match a prompt-specific computer answer.
+  const fallbackStories = [
+    "I took a joke literally and committed to it before anyone could stop me.",
+    "I agreed to help a stranger before asking what the favor was.",
+    "I was trying to prove a point, but halfway through I forgot what it was.",
+  ];
+  const decoys = [...candidates, ...fallbackStories]
     .filter((text) => isOriginalStory(text, submittedTexts))
-    .slice(0, 2);
+    .slice(0, decoyCount);
   state.entries = shuffleStoryItems([
     ...state.entries,
     ...decoys.map((text): StoryEntry => ({
