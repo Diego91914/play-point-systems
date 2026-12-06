@@ -1,11 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createOnMyListRoom, joinOnMyListRoom, recoverOnMyListHost } from "@/lib/play-point-core/on-my-list-server";
+import { canRecoverOnMyListHost, createOnMyListRoom, issueOnMyListPlayerRecovery, joinOnMyListRoom, recoverOnMyListHost, recoverOnMyListPlayer } from "@/lib/play-point-core/on-my-list-server";
 import { GAMES_SESSION_COOKIE, isPrivilegedGamesSession, verifyGamesSessionToken } from "@/lib/play-point-core/games-session";
 import { canHostDuringPrelaunch, prelaunchHostError } from "@/lib/play-point-core/prelaunch-access";
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json().catch(() => ({}));
+
+    if (body.intent === "host_rejoin_status") {
+      const claims = await verifyGamesSessionToken(request.cookies.get(GAMES_SESSION_COOKIE)?.value);
+      const canRecoverHost = Boolean(claims && canHostDuringPrelaunch(claims, "game.on_my_list") &&
+        await canRecoverOnMyListHost(body.code, claims.sub, isPrivilegedGamesSession(claims)));
+      return NextResponse.json({ canRecoverHost });
+    }
+
+    if (body.intent === "issue_player_recovery") {
+      return NextResponse.json(await issueOnMyListPlayerRecovery(body.code, body.playerId, body.token, body.targetPlayerId));
+    }
+
+    if (body.intent === "rejoin_player") {
+      return NextResponse.json(await recoverOnMyListPlayer(body.code, body.recovery));
+    }
 
     if (body.intent === "create") {
       const claims = await verifyGamesSessionToken(request.cookies.get(GAMES_SESSION_COOKIE)?.value);
