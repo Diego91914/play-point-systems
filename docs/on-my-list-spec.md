@@ -3,21 +3,20 @@
 A phone-powered family table game where one player creates the survey board.
 
 ## Round
-1. One player is the Surveyed Player.
+1. One player is the Spotlight Player.
 2. The app asks a list question about that player.
-3. The Surveyed Player privately enters the required 5–7 answers in ranked order.
-4. Rank value is automatic: a 5-answer board scores 5/4/3/2/1, a 6-answer board 6–1, and a 7-answer board 7–1.
+3. The Spotlight Player privately enters the required 5–10 answers in ranked order.
+4. Each board is worth 55 points. Higher-ranked answers are worth more.
 5. Everyone else is randomized into a guessing order.
 6. On their turn a guesser says one answer aloud.
-7. The Surveyed Player responds verbally.
-8. If wrong, the Surveyed Player taps MISS. Three misses eliminates that guesser for this board only.
-9. If correct, the Surveyed Player taps the matching hidden answer directly. It reveals for everyone and its rank points go to the active guesser.
-10. Play continues until all answers are found or every guesser has three misses.
-11. Any unrevealed answers are shown, then the Surveyed Player rotates.
+7. If wrong, the Spotlight Player taps MISS. Three misses eliminates that guesser for this board only.
+8. If correct, the Spotlight Player taps the matching hidden answer directly. It reveals for everyone and its rank points go to the active guesser.
+9. Play continues until all answers are found or every guesser has three misses.
+10. Any unrevealed answers are shown, then the Spotlight Player rotates.
 
-Each player is Surveyed Player twice. Highest individual score wins.
+Each player takes the Spotlight twice. Highest individual score wins.
 
 ## Control model
-- Guesser: GOT IT / MISS.
-- Surveyed Player: privately builds and ranks board; confirms a GOT IT by choosing the matching answer to reveal.
+- The current guesser says one guess aloud.
+- The Spotlight Player privately ranks the board and taps a matching tile or MISS.
 - Server: validates turns, scores, misses, eliminations, reveals, rotation, and final standings.

@@ -25,7 +25,7 @@ type State = {
   misses: Record<string, number>;
   guessOrder: string[];
   turnIndex: number;
-  pendingHitBy: string | null;
+  pendingHitBy?: string | null; // Retired field in existing rooms.
   message: string;
   // Legacy rooms may still contain this field in persisted JSON. It is ignored.
   questionPack?: unknown;
@@ -83,9 +83,6 @@ function currentGuesser(state: State) {
   }
   return null;
 }
-function turnKey(state: State) {
-  return `${state.round}:${state.answers.filter(a => a.revealed).length + Object.values(state.misses).reduce((sum, n) => sum + n, 0)}`;
-}
 function advance(state: State) {
   if (!state.guessOrder.length) return;
   state.turnIndex = (state.turnIndex + 1) % state.guessOrder.length;
@@ -130,7 +127,7 @@ function auth(state: State, id: string, token: string) {
   if (!p || !tokenMatches(p.tokenHash, token)) throw new Error("Invalid player session.");
   return p;
 }
-function project(state: State, viewer: string) {
+function project({ state, version }: Row, viewer: string) {
   const s = surveyed(state), q = question(state), isSurvey = s?.id === viewer;
   const showAll = state.status === "round-reveal" || state.status === "finished";
   const answers = state.answers.map(a => ({
@@ -139,13 +136,12 @@ function project(state: State, viewer: string) {
     text: (a.revealed || showAll || isSurvey) ? a.text : "",
     foundBy: a.revealed || showAll ? a.foundBy : null,
   }));
-  const { hostAccountId: _hostAccountId, questionPack: _questionPack, ...publicState } = state;
+  const { hostAccountId: _hostAccountId, questionPack: _questionPack, pendingHitBy: _pendingHitBy, ...publicState } = state;
   return {
     ...publicState,
     players: state.players.map(({ tokenHash: _t, ...p }) => p),
     answers,
-    pendingHitBy: null,
-    turnKey: turnKey(state),
+    version,
     me: { id: viewer, isHost: state.hostPlayerId === viewer, isSurveyed: isSurvey },
     surveyed: s ? { id: s.id, name: s.name } : null,
     currentGuesser: (() => {
@@ -162,8 +158,7 @@ function project(state: State, viewer: string) {
 }
 function endRound(state: State) {
   state.status = "round-reveal";
-  state.pendingHitBy = null;
-  state.message = "Board complete. See what was left, then rotate the Surveyed Player.";
+  state.message = "Board complete. See what was left, then rotate the Spotlight Player.";
 }
 
 export async function createOnMyListRoom(nameValue: unknown, hostAccountId: string, reservedCode?: string) {
@@ -185,12 +180,11 @@ export async function createOnMyListRoom(nameValue: unknown, hostAccountId: stri
       misses: {},
       guessOrder: [],
       turnIndex: 0,
-      pendingHitBy: null,
       message: "Invite the table, then find out who really knows your list.",
     };
     const s = getSupabaseServerClient();
     const { error } = await s.from("ppl_on_my_list_rooms").insert({ code, state, version: 1 });
-    if (!error) return { code, playerId: id, token, state: project(state, id) };
+    if (!error) return { code, playerId: id, token, state: project({ code, state, version: 1 }, id) };
   }
   throw new Error("Unable to create a room.");
 }
@@ -204,7 +198,7 @@ export async function joinOnMyListRoom(codeValue: unknown, nameValue: unknown) {
   const token = playerToken(), id = randomUUID();
   row.state.players.push({ id, name, tokenHash: hash(token), score: 0, seat: row.state.players.length });
   const saved = await save(row, row.state);
-  return { code, playerId: id, token, state: project(saved.state, id) };
+  return { code, playerId: id, token, state: project(saved, id) };
 }
 
 export async function recoverOnMyListHost(codeValue: unknown, accountId: string, allowLegacyFounder = false) {
@@ -222,14 +216,14 @@ export async function recoverOnMyListHost(codeValue: unknown, accountId: string,
   state.hostAccountId = accountId;
   state.message = `${host.name} rejoined as host.`;
   const saved = await save(row, state);
-  return { code, playerId: host.id, token, state: project(saved.state, host.id) };
+  return { code, playerId: host.id, token, state: project(saved, host.id) };
 }
 
 export async function getOnMyListRoom(codeValue: unknown, id: string, token: string) {
   const code = cleanCode(codeValue), row = await read(code);
   if (!row) throw new Error("Room not found.");
   auth(row.state, id, token);
-  return { state: project(row.state, id) };
+  return { state: project(row, id) };
 }
 
 export async function actOnMyListRoom(codeValue: unknown, id: string, token: string, action: string, payload: Record<string, unknown> = {}) {
@@ -252,12 +246,11 @@ export async function actOnMyListRoom(codeValue: unknown, id: string, token: str
     state.misses = {};
     state.guessOrder = [];
     state.turnIndex = 0;
-    state.pendingHitBy = null;
     state.players.forEach(p => p.score = 0);
-    state.message = "Surveyed Player: build your ranked board privately.";
+    state.message = "Spotlight Player: build your ranked board privately.";
   }
   else if (action === "skip-question") {
-    if (state.status !== "setup" || !s || s.id !== id) throw new Error("Only the Surveyed Player can skip this question.");
+    if (state.status !== "setup" || !s || s.id !== id) throw new Error("Only the Spotlight Player can skip this question.");
     const bank = activePack();
     const currentId = state.questionOrder[state.round];
     const scheduled = new Set(state.questionOrder);
@@ -269,7 +262,7 @@ export async function actOnMyListRoom(codeValue: unknown, id: string, token: str
     state.message = "Different question selected. Build your new board privately.";
   }
   else if (action === "submit-board") {
-    if (state.status !== "setup" || !s || s.id !== id) throw new Error("Only the Surveyed Player can build this board.");
+    if (state.status !== "setup" || !s || s.id !== id) throw new Error("Only the Spotlight Player can build this board.");
     if (!question(state)) throw new Error("Question missing.");
     const raw = Array.isArray(payload.answers) ? payload.answers : [];
     const texts = raw.map(v => typeof v === "string" ? v.trim().replace(/\s+/g, " ") : "").filter(Boolean);
@@ -280,22 +273,20 @@ export async function actOnMyListRoom(codeValue: unknown, id: string, token: str
     state.misses = {};
     state.guessOrder = shuffle(state.players.filter(p => p.id !== s.id).map(p => p.id));
     state.turnIndex = 0;
-    state.pendingHitBy = null;
     state.status = "guessing";
     state.message = `${currentGuesser(state)?.name ?? "A player"} guesses first.`;
   }
   else if (action === "miss" || action === "reveal-answer") {
-    if (state.status !== "guessing" || !s || s.id !== id) throw new Error("Only the Surveyed Player can judge guesses.");
-    if (payload.turnKey !== turnKey(state)) throw new Error("The turn changed. Try again.");
+    if (state.status !== "guessing" || !s || s.id !== id) throw new Error("Only the Spotlight Player can judge guesses.");
+    if (payload.version !== row.version) throw new Error("The turn changed. Try again.");
     const g = currentGuesser(state);
     if (!g) throw new Error("No active guesser.");
     if (action === "miss") {
-      state.pendingHitBy = null;
       state.misses[g.id] = (state.misses[g.id] ?? 0) + 1;
       if (allOut(state)) endRound(state);
       else {
         advance(state);
-        state.message = state.misses[g.id] >= 3 ? `${g.name} is out for this board.` : `${g.name} has ${state.misses[g.id]} miss.`;
+        state.message = state.misses[g.id] >= 3 ? `${g.name} is out for this board.` : `${g.name} has ${state.misses[g.id]} of 3 misses.`;
       }
     } else {
       const index = payload.index;
@@ -305,7 +296,6 @@ export async function actOnMyListRoom(codeValue: unknown, id: string, token: str
       a.revealed = true;
       a.foundBy = g.id;
       g.score += a.points;
-      state.pendingHitBy = null;
       if (boardDone(state)) endRound(state);
       else {
         advance(state);
@@ -326,8 +316,7 @@ export async function actOnMyListRoom(codeValue: unknown, id: string, token: str
       state.misses = {};
       state.guessOrder = [];
       state.turnIndex = 0;
-      state.pendingHitBy = null;
-      state.message = "New Surveyed Player. Build the next board.";
+      state.message = "New Spotlight Player. Build the next board.";
     }
   }
   else if (action === "restart") {
@@ -340,14 +329,14 @@ export async function actOnMyListRoom(codeValue: unknown, id: string, token: str
     state.misses = {};
     state.guessOrder = [];
     state.turnIndex = 0;
-    state.pendingHitBy = null;
     state.players.forEach(p => p.score = 0);
     state.message = "Ready for another game.";
   }
   else throw new Error("Unknown action.");
 
-  // Strip the retired reunion selector from any legacy room the next time it is saved.
+  // Drop retired fields when saving a legacy room.
   delete state.questionPack;
+  delete state.pendingHitBy;
   const saved = await save(row, state);
-  return { state: project(saved.state, id) };
+  return { state: project(saved, id) };
 }

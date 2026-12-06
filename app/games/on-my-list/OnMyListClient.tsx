@@ -1,12 +1,12 @@
 "use client";
 import { saveBrowserGameSession } from "../_components/browser-session-store";
-import { useCallback,useEffect,useMemo,useState } from "react";
+import { useCallback,useEffect,useMemo,useRef,useState } from "react";
 import { RoomJoinPanel } from "@/app/games/_components/RoomJoinPanel";
 import { PhoneGameRules } from "@/app/games/_components/PhoneGameRules";
 
 type Player={id:string;name:string;score:number;seat:number};
 type Answer={text:string;points:number;revealed:boolean;foundBy:string|null};
-type Game={code:string;status:"lobby"|"setup"|"guessing"|"round-reveal"|"finished";hostPlayerId:string;players:Player[];round:number;maxRounds:number;answers:Answer[];misses:Record<string,number>;turnKey:string;message:string;surveyed:{id:string;name:string}|null;currentGuesser:{id:string;name:string}|null;currentQuestion:{id:string;prompt:string;minAnswers:number;maxAnswers:number}|null;me:{id:string;isHost:boolean;isSurveyed:boolean}};
+type Game={code:string;status:"lobby"|"setup"|"guessing"|"round-reveal"|"finished";hostPlayerId:string;players:Player[];round:number;maxRounds:number;answers:Answer[];misses:Record<string,number>;version:number;message:string;surveyed:{id:string;name:string}|null;currentGuesser:{id:string;name:string}|null;currentQuestion:{id:string;prompt:string;minAnswers:number;maxAnswers:number}|null;me:{id:string;isHost:boolean;isSurveyed:boolean}};
 type Session={code:string;playerId:string;token:string};
 
 const KEY="pps-on-my-list-session",MIN=5,MAX=10;
@@ -15,10 +15,43 @@ export function OnMyListClient(){
 const[game,setGame]=useState<Game|null>(null),[session,setSession]=useState<Session|null>(null),[name,setName]=useState(""),[code,setCode]=useState(""),[draft,setDraft]=useState<string[]>(Array(MAX).fill("")),[busy,setBusy]=useState(false),[error,setError]=useState("");
 const request=useCallback(async(url:string,init?:RequestInit)=>{const r=await fetch(url,{...init,cache:"no-store",headers:{"content-type":"application/json",...(init?.headers||{})}});const j=await r.json();if(!r.ok)throw new Error(j.error||"Something went wrong.");return j},[]);
 useEffect(()=>{const q=new URLSearchParams(location.search).get("code");if(q)setCode(q.toUpperCase());try{const raw=localStorage.getItem(KEY);if(raw)setSession(JSON.parse(raw))}catch{}},[]);
-const refresh=useCallback(async()=>{if(!session)return;try{const j=await request(`/api/games/on-my-list/${session.code}?playerId=${encodeURIComponent(session.playerId)}&token=${encodeURIComponent(session.token)}`);setGame(j.state)}catch{}},[request,session]);
-useEffect(()=>{if(!session)return;refresh();const t=setInterval(refresh,1000);return()=>clearInterval(t)},[session,refresh]);
-async function open(intent:"create"|"join"|"rejoin_host"){setBusy(true);setError("");try{const j=await request("/api/games/on-my-list",{method:"POST",body:JSON.stringify({intent,name,code})});const s={code:j.code,playerId:j.playerId,token:j.token};saveBrowserGameSession(KEY, s);setSession(s);setGame(j.state);history.replaceState(null,"",`/games/on-my-list?code=${j.code}`)}catch(e){setError(e instanceof Error?e.message:"Unable to join.")}finally{setBusy(false)}}
-async function act(action:string,payload:Record<string,unknown>={}){if(!session)return;setBusy(true);setError("");try{const j=await request(`/api/games/on-my-list/${session.code}`,{method:"POST",body:JSON.stringify({...session,action,payload})});setGame(j.state);if(action==="next"||action==="skip-question")setDraft(Array(MAX).fill(""))}catch(e){setError(e instanceof Error?e.message:"Try again.")}finally{setBusy(false)}}
+const actionPending=useRef(false);
+const acceptState=useCallback((next:Game)=>{
+  setGame(current=>current?.code===next.code && current.me.id===next.me.id &&
+    current.version>next.version ? current : next);
+},[]);
+useEffect(()=>{
+  if(!session)return;
+  let cancelled=false;
+  let timer:ReturnType<typeof setTimeout>;
+  async function poll(){
+    if(!session)return;
+    try{
+      const j=await request(`/api/games/on-my-list/${session.code}?playerId=${encodeURIComponent(session.playerId)}&token=${encodeURIComponent(session.token)}`, { signal: AbortSignal.timeout(5000) });
+      if(!cancelled)acceptState(j.state);
+    }catch{}
+    if(!cancelled)timer=setTimeout(poll,1000);
+  }
+  void poll();
+  return()=>{cancelled=true;clearTimeout(timer)};
+},[acceptState,request,session]);
+async function open(intent:"create"|"join"|"rejoin_host"){setBusy(true);setError("");try{const j=await request("/api/games/on-my-list",{method:"POST",body:JSON.stringify({intent,name,code})});const s={code:j.code,playerId:j.playerId,token:j.token};saveBrowserGameSession(KEY, s);setSession(s);acceptState(j.state);history.replaceState(null,"",`/games/on-my-list?code=${j.code}`)}catch(e){setError(e instanceof Error?e.message:"Unable to join.")}finally{setBusy(false)}}
+async function act(action:string,payload:Record<string,unknown>={}){
+  if(!session||actionPending.current)return;
+  actionPending.current=true;
+  setBusy(true);
+  setError("");
+  try{
+    const j=await request(`/api/games/on-my-list/${session.code}`,{method:"POST",body:JSON.stringify({...session,action,payload})});
+    acceptState(j.state);
+    if(action==="next"||action==="skip-question")setDraft(Array(MAX).fill(""));
+  }catch(e){
+    setError(e instanceof Error?e.message:"Try again.");
+  }finally{
+    actionPending.current=false;
+    setBusy(false);
+  }
+}
 useEffect(()=>{if(game?.status==="setup"&&game.me.isSurveyed)setDraft(Array(MAX).fill(""))},[game?.status,game?.round,game?.me.isSurveyed]);
 const filled=draft.filter(v=>v.trim()).length;
 const sorted=useMemo(()=>[...(game?.players??[])].sort((a,b)=>b.score-a.score||a.seat-b.seat),[game?.players]);
@@ -30,23 +63,23 @@ if(!game)return <main className="px-5 py-10 sm:px-8"><div className="mx-auto max
 return <main className="px-4 py-7 sm:px-8"><div className="mx-auto max-w-3xl"><header className="flex items-center justify-between gap-4"><div><div className="text-xs font-black uppercase tracking-[.2em] text-cyan-200">On My List</div><div className="mt-1 text-sm text-white/50">Room <b className="text-white">{game.code}</b></div></div><div className="flex items-center gap-2"><PhoneGameRules game="on-my-list"/><div className="text-right text-xs text-white/45">{game.status==="lobby"?"Lobby":`Board ${Math.min(game.round+1,game.maxRounds)} of ${game.maxRounds}`}</div></div></header>
 <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">{game.players.map(p=><div key={p.id} className={`rounded-2xl border p-3 ${game.surveyed?.id===p.id&&game.status!=="lobby"?"border-amber-300/40 bg-amber-300/10":"border-white/10 bg-white/[.03]"}`}><div className="truncate text-sm font-bold text-white">{p.name}{p.id===session?.playerId?" · You":""}</div><div className="mt-1 flex items-end justify-between"><span className="text-2xl font-black text-cyan-100">{p.score}</span>{game.status==="guessing"&&p.id!==game.surveyed?.id&&<span className={`text-xs font-black ${(game.misses[p.id]??0)>=3?"text-rose-300":"text-white/45"}`}>{(game.misses[p.id]??0)>=3?"OUT":`${game.misses[p.id]??0}/3 MISS`}</span>}</div></div>)}</div>
 
-{game.status==="lobby"&&<section className="mt-6 rounded-[28px] border border-white/10 bg-white/[.04] p-6"><h2 className="text-2xl font-black text-white">Get everyone in</h2><p className="mt-2 text-sm leading-6 text-white/60">The Surveyed Player creates a ranked board with 5–10 answers. Ten is encouraged, but never required. Every board has the same 55-point value, with higher-ranked answers worth more. Three misses and you are out for that board. Two players can play heads-up.</p><RoomJoinPanel code={game.code} joinUrl={joinUrl} gameName="On My List" players={game.players} currentPlayerId={session?.playerId} isHost={game.me.isHost} minPlayers={2} busy={busy} onStart={()=>act("start")}/></section>}
+{game.status==="lobby"&&<section className="mt-6 rounded-[28px] border border-white/10 bg-white/[.04] p-6"><h2 className="text-2xl font-black text-white">Get everyone in</h2><p className="mt-2 text-sm leading-6 text-white/60">The Spotlight Player creates a ranked board with 5–10 answers. Ten is encouraged, but never required. Every board has the same 55-point value, with higher-ranked answers worth more. Three misses and you are out for that board. Two players can play heads-up.</p><RoomJoinPanel code={game.code} joinUrl={joinUrl} gameName="On My List" players={game.players} currentPlayerId={session?.playerId} isHost={game.me.isHost} minPlayers={2} busy={busy} onStart={()=>act("start")}/></section>}
 
-{game.status!=="lobby"&&game.status!=="finished"&&game.currentQuestion&&<section className="mt-6 rounded-[28px] border border-cyan-300/15 bg-cyan-300/[.06] p-6"><div className="text-center text-xs font-black uppercase tracking-[.22em] text-amber-200">{game.surveyed?.name} is the Surveyed Player</div><h2 className="mt-3 text-center text-2xl font-black leading-tight text-white">{game.currentQuestion.prompt}</h2>{game.status==="setup"&&game.me.isSurveyed&&<button disabled={busy} onClick={()=>{if(filled>0&&!window.confirm("This will clear the answers you've entered. Choose a different question?"))return;void act("skip-question")}} className="mx-auto mt-4 block rounded-xl border border-white/15 bg-black/20 px-4 py-2.5 text-xs font-black uppercase tracking-widest text-white/75 disabled:opacity-40">↻ DIFFERENT QUESTION</button>}</section>}
+{game.status!=="lobby"&&game.status!=="finished"&&game.currentQuestion&&<section className="mt-6 rounded-[28px] border border-cyan-300/15 bg-cyan-300/[.06] p-6"><div className="text-center text-xs font-black uppercase tracking-[.22em] text-amber-200">{game.surveyed?.name} is the Spotlight Player</div><h2 className="mt-3 text-center text-2xl font-black leading-tight text-white">{game.currentQuestion.prompt}</h2>{game.status==="setup"&&game.me.isSurveyed&&<button disabled={busy} onClick={()=>{if(filled>0&&!window.confirm("This will clear the answers you've entered. Choose a different question?"))return;void act("skip-question")}} className="mx-auto mt-4 block rounded-xl border border-white/15 bg-black/20 px-4 py-2.5 text-xs font-black uppercase tracking-widest text-white/75 disabled:opacity-40">↻ DIFFERENT QUESTION</button>}</section>}
 
 {game.status==="setup"&&<section className="mt-4 rounded-[28px] border border-white/10 bg-white/[.035] p-6">{game.me.isSurveyed?<><div className="text-sm font-black uppercase tracking-widest text-cyan-200">Build your board privately</div><p className="mt-2 text-sm text-white/55">Enter at least 5 answers and up to 10. Rank them strongest to weakest. Every board is worth 55 total points, so choosing 5 or 10 answers does not change the round’s total value.</p><div className="mt-3 rounded-xl bg-black/20 px-4 py-3 text-sm font-bold text-white/60">{filled}/10 answers entered · {filled<MIN?`${MIN-filled} more needed to submit`:"You can submit now or keep going to 10."}</div><div className="mt-4 space-y-2">{draft.map((v,i)=><div key={i} className="flex items-center gap-3"><div className="w-14 text-center text-sm font-black text-cyan-100">#{i+1}</div><input autoComplete="off" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/25 px-4 py-3 text-white" placeholder={i<MIN?`Answer ${i+1} · required`:`Answer ${i+1} · optional`} value={v} onChange={e=>setDraft(d=>d.map((x,n)=>n===i?e.target.value:x))}/></div>)}</div><button disabled={busy||filled<MIN} onClick={()=>act("submit-board",{answers:draft})} className="mt-5 w-full rounded-2xl bg-cyan-300 px-4 py-4 font-black text-slate-950 disabled:opacity-40">SUBMIT BOARD · {filled} ANSWERS</button></>:<div className="py-8 text-center"><div className="text-xl font-black text-white">{game.surveyed?.name} is building the board…</div><p className="mt-2 text-sm text-white/50">They can submit anywhere from 5 to 10 ranked answers. Their answers stay private until you uncover them.</p></div>}</section>}
 
 {(game.status==="guessing"||game.status==="round-reveal")&&<>
 {game.status==="guessing"&&<section className="mt-4 rounded-[28px] border border-white/10 bg-white/[.035] p-6 text-center">
-{game.me.isSurveyed?<><div className="text-xs font-black uppercase tracking-widest text-amber-200">You control the board</div><div className="mt-2 text-2xl font-black text-white">{game.currentGuesser?.name} is guessing</div><p className="mt-2 text-sm text-white/60">Tap the matching answer below to reveal it and award points, or mark a miss.</p><button disabled={busy||!game.currentGuesser} onClick={()=>act("miss",{turnKey:game.turnKey})} className="mt-4 w-full rounded-2xl border border-rose-300/25 bg-rose-300/10 px-4 py-4 font-black text-rose-100 disabled:opacity-40">MISS</button></>:game.currentGuesser?.id===session?.playerId?<><div className="text-xs font-black uppercase tracking-widest text-cyan-200">Your turn</div><div className="mt-2 text-3xl font-black text-white">Say one guess out loud</div><p className="mt-2 text-sm text-white/50">{game.surveyed?.name} will reveal the matching answer or record a miss.</p></>:<><div className="text-xs font-black uppercase tracking-widest text-white/40">Up now</div><div className="mt-2 text-3xl font-black text-white">{game.currentGuesser?.name}</div><p className="mt-2 text-sm text-white/50">Wait for your turn to guess.</p></>}
+{game.me.isSurveyed?<><div className="text-xs font-black uppercase tracking-widest text-amber-200">You control the board</div><div className="mt-2 text-2xl font-black text-white">{game.currentGuesser?.name} is guessing</div><p className="mt-2 text-sm text-white/60">Tap the matching answer below to reveal it and award points, or mark a miss.</p><button disabled={busy||!game.currentGuesser} onClick={event=>{if(event.detail<=1)void act("miss",{version:game.version})}} className="mt-4 w-full rounded-2xl border border-rose-300/25 bg-rose-300/10 px-4 py-4 font-black text-rose-100 disabled:opacity-40">MISS</button></>:game.currentGuesser?.id===session?.playerId?<><div className="text-2xl font-black text-cyan-200">YOUR TURN — SAY YOUR GUESS</div><p className="mt-2 text-sm text-white/50">{game.surveyed?.name} will reveal the matching answer or record a miss.</p></>:<><div className="text-xs font-black uppercase tracking-widest text-white/40">Up now</div><div className="mt-2 text-3xl font-black text-white">{game.currentGuesser?.name}</div><p className="mt-2 text-sm text-white/50">Wait for your turn to guess.</p></>}
 </section>}
 <section className="mt-4 space-y-2">{game.answers.map((a,i)=>{
 const canReveal=game.status==="guessing"&&game.me.isSurveyed&&!a.revealed;
 const content=<><div className="flex items-center gap-3"><span className="w-8 text-sm font-black text-white/40">#{i+1}</span><span className="font-black text-white">{a.text||"?????"}</span></div><span className="text-xl font-black text-cyan-100">{a.points}</span></>;
 const classes=`flex min-h-16 w-full items-center justify-between rounded-2xl border px-4 py-3 text-left ${a.revealed||game.status==="round-reveal"?"border-emerald-300/20 bg-emerald-300/10":canReveal?"border-cyan-300/30 bg-cyan-300/10":"border-white/10 bg-black/20"}`;
-return canReveal?<button key={i} type="button" disabled={busy||!game.currentGuesser} onClick={()=>act("reveal-answer",{index:i,turnKey:game.turnKey})} aria-label={`Reveal ${a.text} for ${game.currentGuesser?.name??"current guesser"}`} className={classes+" disabled:opacity-40"}>{content}</button>:<div key={i} className={classes}>{content}</div>;
+return canReveal?<button key={i} type="button" disabled={busy||!game.currentGuesser} onClick={()=>act("reveal-answer",{index:i,version:game.version})} aria-label={`Reveal ${a.text} for ${game.currentGuesser?.name??"current guesser"}`} className={classes+" disabled:opacity-40"}>{content}</button>:<div key={i} className={classes}>{content}</div>;
 })}</section>
-{game.status==="round-reveal"&&<section className="mt-4 rounded-[28px] border border-emerald-300/20 bg-emerald-300/10 p-6 text-center"><h3 className="text-2xl font-black text-white">Board complete</h3><p className="mt-2 text-sm text-white/55">Unfound answers are now revealed. Next up: a new Surveyed Player.</p>{game.me.isHost?<button disabled={busy} onClick={()=>act("next")} className="mt-5 w-full rounded-2xl bg-white px-4 py-4 font-black text-slate-950">{game.round+1>=game.maxRounds?"SEE FINAL SCORE":"NEXT BOARD"}</button>:<p className="mt-4 text-sm text-white/50">Waiting for the host…</p>}</section>}</>}
+{game.status==="round-reveal"&&<section className="mt-4 rounded-[28px] border border-emerald-300/20 bg-emerald-300/10 p-6 text-center"><h3 className="text-2xl font-black text-white">Board complete</h3><p className="mt-2 text-sm text-white/55">Unfound answers are now revealed. Next up: a new Spotlight Player.</p>{game.me.isHost?<button disabled={busy} onClick={()=>act("next")} className="mt-5 w-full rounded-2xl bg-white px-4 py-4 font-black text-slate-950">{game.round+1>=game.maxRounds?"SEE FINAL SCORE":"NEXT BOARD"}</button>:<p className="mt-4 text-sm text-white/50">Waiting for the host…</p>}</section>}</>}
 
 {game.status==="finished"&&<section className="mt-6 rounded-[28px] border border-emerald-300/20 bg-emerald-300/10 p-6 text-center"><div className="text-xs font-black uppercase tracking-widest text-emerald-100">Final score</div><h2 className="mt-2 text-3xl font-black text-white">{sorted[0]?.name} knew what was On My List!</h2><div className="mt-5 space-y-2">{sorted.map((p,i)=><div key={p.id} className="flex items-center justify-between rounded-2xl bg-black/20 px-4 py-3"><span className="font-bold text-white">{i+1}. {p.name}</span><span className="text-xl font-black text-emerald-100">{p.score}</span></div>)}</div>{game.me.isHost&&<button onClick={()=>act("restart")} className="mt-5 w-full rounded-2xl bg-white px-4 py-4 font-black text-slate-950">PLAY AGAIN</button>}</section>}
 {error&&<p className="mt-4 text-center text-sm text-rose-200">{error}</p>}<p className="mt-5 text-center text-xs text-white/35">{game.message}</p></div></main>

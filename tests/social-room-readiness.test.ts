@@ -54,11 +54,11 @@ describe("Play Amplified social room readiness", () => {
     const server = read("lib/play-point-core/on-my-list-server.ts");
     const moments = read("app/games/on-my-list/OnMyListMoments.tsx");
     expect(client).toContain('game.status==="guessing"&&game.me.isSurveyed&&!a.revealed');
-    expect(client).toContain('act("reveal-answer",{index:i,turnKey:game.turnKey})');
-    expect(client).toContain('act("miss",{turnKey:game.turnKey})');
+    expect(client).toContain('act("reveal-answer",{index:i,version:game.version})');
+    expect(client).toContain('act("miss",{version:game.version})');
     expect(client).not.toContain('act("got-it")');
-    expect(server).toContain('Only the Surveyed Player can judge guesses.');
-    expect(server).toContain('payload.turnKey !== turnKey(state)');
+    expect(server).toContain('Only the Spotlight Player can judge guesses.');
+    expect(server).toContain('payload.version !== row.version');
     expect(server).toContain('g.score += a.points');
     expect(server).toContain('state.misses[g.id] = (state.misses[g.id] ?? 0) + 1');
     expect(server).not.toContain('action === "got-it"');
