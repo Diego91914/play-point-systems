@@ -1,3 +1,3 @@
 # Turn flow
 
-The app randomizes the non-surveyed players at the start of every board. Each active guesser gets one spoken guess per turn. A miss advances immediately; a third miss removes that player from the board. A GOT IT pauses turn advancement until the Surveyed Player selects the matching hidden answer, then play advances to the next active guesser.
+The app randomizes the non-surveyed players at the start of every board. Each active guesser gets one spoken guess per turn. The Surveyed Player either taps the matching unrevealed tile or records a miss. Both actions advance to the next active guesser unless the board is complete. A third miss removes that guesser from the board.
