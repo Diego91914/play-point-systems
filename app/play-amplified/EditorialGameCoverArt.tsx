@@ -1,3 +1,5 @@
+import { OnMyListCoverArt } from "./OnMyListCoverArt";
+
 type SceneKind =
   | "chain" | "gauge" | "ranked" | "spotlight" | "spy" | "poker" | "dice" | "mansion"
   | "disc" | "chaos" | "battle" | "target" | "skins" | "wolf" | "pack" | "cards"
@@ -14,7 +16,6 @@ type CoverIdentity = {
 const covers: Record<string, CoverIdentity> = {
   "chain-reaction": { kicker: "SOCIAL", mark: "CHAIN", frame: "from-cyan-500 via-slate-950 to-violet-950", scene: "chain", glow: "bg-cyan-300/25" },
   "how-close": { kicker: "1 TO 100", mark: "HOW CLOSE?", frame: "from-amber-500 via-rose-950 to-fuchsia-950", scene: "gauge", glow: "bg-amber-300/25" },
-  "on-my-list": { kicker: "RANK IT", mark: "#1?", frame: "from-fuchsia-600 via-slate-950 to-cyan-950", scene: "ranked", glow: "bg-fuchsia-300/25" },
   "all-about-you": { kicker: "GUEST OF HONOR", mark: "YOU", frame: "from-amber-500 via-rose-950 to-pink-950", scene: "spotlight", glow: "bg-amber-300/25" },
   "inside-man": { kicker: "SOCIAL DEDUCTION", mark: "INSIDE MAN", frame: "from-red-700 via-slate-950 to-cyan-950", scene: "spy", glow: "bg-red-400/20" },
   "thats-your-story": { kicker: "WRITE · VOTE · REVEAL", mark: "YOUR STORY?", frame: "from-amber-700 via-violet-950 to-slate-950", scene: "ranked", glow: "bg-amber-300/25" },
@@ -63,6 +64,8 @@ function Scene({ kind }: { kind: SceneKind }) {
 }
 
 export function EditorialGameCoverArt({ gameId, immersive = false }: { gameId: string; immersive?: boolean }) {
+  if (gameId === "on-my-list") return <OnMyListCoverArt />;
+
   const cover = covers[gameId];
   if (!cover) throw new Error(`Missing game cover identity: ${gameId}`);
 
