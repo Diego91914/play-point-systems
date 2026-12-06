@@ -12,7 +12,8 @@ describe("Play Amplified social room readiness", () => {
 
   for (const [game, storageKey] of roomGames) {
     it(`${game} mounts the shared host lifecycle controls`, () => {
-      const source = read(`app/games/${game}/page.tsx`);
+      const page = read(`app/games/${game}/page.tsx`);
+      const source = game === "on-my-list" && page.includes("<OnMyListClient") ? read("app/games/on-my-list/OnMyListClient.tsx") : page;
       expect(source).toContain("SocialRoomController"); expect(source).toContain(`game=\"${game}\"`); expect(source).toContain(storageKey);
     });
   }

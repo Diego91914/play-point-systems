@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 type SocialGame = "thats-your-story" | "on-my-list" | "chain-reaction" | "how-close" | "inside-man" | "all-about-you" | "holdem";
 type Session = { code: string; playerId: string; token: string };
@@ -10,11 +10,13 @@ export function SocialRoomController({
   storageKey,
   storageKeyPrefix,
   roomApiBase,
+  hostActions,
 }: {
   game: SocialGame;
   storageKey?: string;
   storageKeyPrefix?: string;
   roomApiBase: string;
+  hostActions?: ReactNode;
 }) {
   const [isHost, setIsHost] = useState(false);
   const [hasSession, setHasSession] = useState(false);
@@ -205,11 +207,12 @@ export function SocialRoomController({
   return (
     <div className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-4 z-[80] sm:left-5">
       {open && (
-        <div className="mb-2 w-[min(19rem,calc(100vw-2rem))] overflow-hidden rounded-[24px] border border-amber-200/15 bg-[radial-gradient(circle_at_top_left,rgba(213,174,95,.12),transparent_42%),rgba(5,6,8,.97)] p-3 shadow-[0_24px_70px_rgba(0,0,0,.6)] backdrop-blur-xl">
+        <div className="mb-2 w-[min(19rem,calc(100vw-2rem))] max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-[24px] border border-amber-200/15 bg-[radial-gradient(circle_at_top_left,rgba(213,174,95,.12),transparent_42%),rgba(5,6,8,.97)] p-3 shadow-[0_24px_70px_rgba(0,0,0,.6)] backdrop-blur-xl">
           <div className="px-2 pb-3 pt-1">
             <div className="text-[10px] font-black uppercase tracking-[.24em] text-amber-100/55">{isHost ? "Host controls" : "Game controls"}</div>
             <div className="mt-1 text-xs leading-5 text-white/45">{isHost ? "Manage the room or step away without losing it." : "Step away or leave this room on this device."}</div>
           </div>
+          {isHost && hostActions}
           <button onClick={saveForLater} className="min-h-12 w-full rounded-2xl border border-cyan-200/15 bg-cyan-300/[.06] px-4 py-3 text-left text-sm font-black text-cyan-50 transition hover:bg-cyan-300/[.1]">SAVE FOR LATER</button>
           {!isHost ? (
             <button onClick={leaveGame} className="mt-2 min-h-12 w-full rounded-2xl border border-white/10 bg-white/[.04] px-4 py-3 text-left text-sm font-black text-white/80 transition hover:bg-white/[.08]">EXIT GAME</button>
