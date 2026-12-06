@@ -120,9 +120,30 @@ function finishVoting(state: StoryState) {
 
 function openVoting(state: StoryState) {
   if (state.entries.length === 0) throw new Error("At least one answer is needed to close Phase 1.");
-  state.entries = shuffleStoryItems(state.entries);
   state.phase = "voting";
-  if (state.entries.length === 1) finishVoting(state);
+  if (state.entries.length === 1) {
+    finishVoting(state);
+    return;
+  }
+
+  const submittedTexts = state.entries.map((entry) => entry.text);
+  const decoys = shuffleStoryItems(storyChoicesFor(state.edition, state.promptOrder[state.round]))
+    .filter((text) => isOriginalStory(text, submittedTexts))
+    .slice(0, 2);
+  state.entries = shuffleStoryItems([
+    ...state.entries,
+    ...decoys.map((text): StoryEntry => ({
+      id: randomUUID(),
+      text,
+      normalizedText: normalizeStoryAnswer(text),
+      authorIds: [],
+      originalAuthorIds: [],
+      initialVotes: 0,
+      additionalVotes: 0,
+      totalVotes: 0,
+      bonusEarned: false,
+    })),
+  ]);
 }
 
 
@@ -217,7 +238,6 @@ export function projectStory(state: StoryState, viewer: string) {
     round: state.round,
     roundId: state.roundId,
     prompt: state.phase === "lobby" ? "" : STORY_PROMPTS[state.edition][state.promptOrder[state.round]] ?? "",
-    storyChoices: state.phase === "writing" ? storyChoicesFor(state.edition, state.promptOrder[state.round]) : [],
     players: state.players.map((player) => ({
       id: player.id,
       name: player.name,
@@ -277,7 +297,7 @@ export function applyStoryAction(
       const existing = state.submissions.find((submission) => submission.authorId === playerId);
       if (existing?.text === text) return false;
       if (state.phase !== "writing" || existing) throw new Error("Your Phase 1 answer is locked or submissions have closed.");
-      if (!text || text.length > 240) throw new Error("Choose an answer or write one of 1–240 characters.");
+      if (!text || text.length > 240) throw new Error("Write an answer of 1–240 characters.");
       const normalizedText = normalizeStoryAnswer(text);
       let entry = state.entries.find((candidate) => candidate.normalizedText === normalizedText);
       const promptIndex = state.promptOrder[state.round];

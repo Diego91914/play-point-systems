@@ -341,7 +341,7 @@ export function ThatsYourStoryClient() {
                 </h2>
                 {game.phase === "writing" && (
                   <>
-                    <p className="font-bold text-amber-100">Phase 1 · Choose or Create</p>
+                    <p className="font-bold text-amber-100">Phase 1 · Write Your Story</p>
                     <p>{game.submittedCount} / {game.players.length} answers locked</p>
                     {game.ownStory !== null ? (
                       <p className="rounded-xl bg-white/10 p-3 break-words">
@@ -349,29 +349,12 @@ export function ThatsYourStoryClient() {
                       </p>
                     ) : (
                       <>
-                        <fieldset className="space-y-2">
-                          <legend className="mb-2 text-sm font-bold text-cyan-200">
-                            Pick a story or write your own
-                          </legend>
-                          {game.storyChoices.map((choice, index) => (
-                            <button
-                              key={choice}
-                              type="button"
-                              aria-pressed={draft === choice}
-                              className={alt + " break-words text-left " + (draft === choice ? "ring-2 ring-cyan-300" : "")}
-                              disabled={busy}
-                              onClick={() => setDraft(choice)}
-                            >
-                              <span className="mr-2 text-cyan-200">{String.fromCharCode(65 + index)}.</span>
-                              {choice}
-                            </button>
-                          ))}
-                          <button type="button" className={alt} disabled={busy} onClick={() => setDraft("")}>
-                            WRITE MY OWN
-                          </button>
-                        </fieldset>
+                        <p className="rounded-xl bg-white/10 p-3 text-sm text-white/80">
+                          <strong>Example from a different prompt:</strong> If the question were
+                          “Why were you late to dinner?” you could write “A goose blocked the driveway and refused to negotiate.”
+                        </p>
                         <label className="block">
-                          Your explanation (edit or write your own)
+                          Your explanation
                           <textarea
                             className={field + " min-h-32 resize-y"}
                             maxLength={240}
@@ -495,7 +478,7 @@ export function ThatsYourStoryClient() {
                             <p>Initial selections · {e.initialVotes ?? 0}</p>
                             <p>Additional votes · {e.additionalVotes ?? 0}</p>
                             <p className="font-black text-cyan-100">Total votes · {e.totalVotes ?? 0}</p>
-                            <p>Submitted by · {(e.authors ?? []).join(", ")}</p>
+                            <p>{e.authors?.length ? `Submitted by · ${e.authors.join(", ")}` : "Computer answer"}</p>
                             {e.bonusEarned ? <p className="font-bold text-amber-200">Original author bonus · {(e.originalAuthors ?? []).join(", ")} (+1 each)</p> : null}
                           </div>
                         </div>
