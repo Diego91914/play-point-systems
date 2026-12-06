@@ -71,12 +71,22 @@ return <main className="px-4 py-7 sm:px-8"><div className="mx-auto max-w-3xl"><h
 
 {(game.status==="guessing"||game.status==="round-reveal")&&<>
 {game.status==="guessing"&&<section className="mt-4 rounded-[28px] border border-white/10 bg-white/[.035] p-6 text-center">
-{game.me.isSurveyed?<><div className="text-xs font-black uppercase tracking-widest text-amber-200">You control the board</div><div className="mt-2 text-2xl font-black text-white">{game.currentGuesser?.name} is guessing</div><p className="mt-2 text-sm text-white/60">Tap the matching answer below to reveal it and award points, or mark a miss.</p><button disabled={busy||!game.currentGuesser} onClick={event=>{if(event.detail<=1)void act("miss",{version:game.version})}} className="mt-4 w-full rounded-2xl border border-rose-300/25 bg-rose-300/10 px-4 py-4 font-black text-rose-100 disabled:opacity-40">MISS</button></>:game.currentGuesser?.id===session?.playerId?<><div className="text-2xl font-black text-cyan-200">YOUR TURN — SAY YOUR GUESS</div><p className="mt-2 text-sm text-white/50">{game.surveyed?.name} will reveal the matching answer or record a miss.</p></>:<><div className="text-xs font-black uppercase tracking-widest text-white/40">Up now</div><div className="mt-2 text-3xl font-black text-white">{game.currentGuesser?.name}</div><p className="mt-2 text-sm text-white/50">Wait for your turn to guess.</p></>}
+{game.me.isSurveyed?<><div className="text-xs font-black uppercase tracking-widest text-amber-200">You control the board</div><div className="mt-2 text-2xl font-black text-white">{game.currentGuesser?.name} is guessing</div><div className="mt-4 space-y-1 text-base font-black"><p className="text-cyan-200">Correct? Tap the matching tile below.</p><p className="text-rose-200">Wrong? Tap MISS.</p></div><button disabled={busy||!game.currentGuesser} onClick={event=>{if(event.detail<=1)void act("miss",{version:game.version})}} className="mt-4 w-full rounded-2xl border border-rose-200 bg-rose-200 px-4 py-4 font-black text-slate-950 disabled:opacity-40">MISS</button></>:game.currentGuesser?.id===session?.playerId?<><div className="text-2xl font-black text-cyan-200">YOUR TURN — SAY YOUR GUESS</div><p className="mt-2 text-sm text-white/50">{game.surveyed?.name} will reveal the matching answer or record a miss.</p></>:<><div className="text-xs font-black uppercase tracking-widest text-white/40">Up now</div><div className="mt-2 text-3xl font-black text-white">{game.currentGuesser?.name}</div><p className="mt-2 text-sm text-white/50">Wait for your turn to guess.</p></>}
 </section>}
 <section className="mt-4 space-y-2">{game.answers.map((a,i)=>{
 const canReveal=game.status==="guessing"&&game.me.isSurveyed&&!a.revealed;
-const content=<><div className="flex items-center gap-3"><span className="w-8 text-sm font-black text-white/40">#{i+1}</span><span className="font-black text-white">{a.text||"?????"}</span></div><span className="text-xl font-black text-cyan-100">{a.points}</span></>;
-const classes=`flex min-h-16 w-full items-center justify-between rounded-2xl border px-4 py-3 text-left ${a.revealed||game.status==="round-reveal"?"border-emerald-300/20 bg-emerald-300/10":canReveal?"border-cyan-300/30 bg-cyan-300/10":"border-white/10 bg-black/20"}`;
+const showRevealed=game.me.isSurveyed&&a.revealed;
+const content=<>
+  <div className="flex min-w-0 items-center gap-3">
+    <span className="w-8 shrink-0 text-sm font-black opacity-70">#{i+1}</span>
+    <div className="min-w-0">
+      {showRevealed&&<div className="text-xs font-black uppercase tracking-wide text-emerald-200">✓ Revealed</div>}
+      <div className="break-words font-black">{a.text||"?????"}</div>
+    </div>
+  </div>
+  <span className="ml-3 shrink-0 text-xl font-black">{a.points}</span>
+</>;
+const classes=`flex min-h-16 w-full items-center justify-between rounded-2xl border px-4 py-3 text-left ${showRevealed?"border-emerald-300 bg-emerald-900 text-emerald-50":canReveal?"border-cyan-200 bg-cyan-200 text-slate-950":a.revealed||game.status==="round-reveal"?"border-emerald-300/20 bg-emerald-300/10 text-white":"border-white/10 bg-black/20 text-white"}`;
 return canReveal?<button key={i} type="button" disabled={busy||!game.currentGuesser} onClick={()=>act("reveal-answer",{index:i,version:game.version})} aria-label={`Reveal ${a.text} for ${game.currentGuesser?.name??"current guesser"}`} className={classes+" disabled:opacity-40"}>{content}</button>:<div key={i} className={classes}>{content}</div>;
 })}</section>
 {game.status==="round-reveal"&&<section className="mt-4 rounded-[28px] border border-emerald-300/20 bg-emerald-300/10 p-6 text-center"><h3 className="text-2xl font-black text-white">Board complete</h3><p className="mt-2 text-sm text-white/55">Unfound answers are now revealed. Next up: a new Spotlight Player.</p>{game.me.isHost?<button disabled={busy} onClick={()=>act("next")} className="mt-5 w-full rounded-2xl bg-white px-4 py-4 font-black text-slate-950">{game.round+1>=game.maxRounds?"SEE FINAL SCORE":"NEXT BOARD"}</button>:<p className="mt-4 text-sm text-white/50">Waiting for the host…</p>}</section>}</>}
