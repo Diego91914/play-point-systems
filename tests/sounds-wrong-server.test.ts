@@ -65,3 +65,11 @@ it("serializes simultaneous winners and restores the same player after recoverie
   expect(rejoin.state.me.score).toBe(db.row!.state.players.find(p => p.id === guest.playerId)!.score);
   await expect(recoverPlayer(code, link.recovery)).rejects.toThrow();
 });
+
+it("rate limits repeated input attempts without consuming another player's allowance", async () => {
+  const { acceptInputRequest } = await import("@/lib/play-point-core/sounds-wrong-rate-limit");
+  for (let i = 0; i < 16; i++) expect(acceptInputRequest("token-one", "address", 1)).toBe(true);
+  expect(acceptInputRequest("token-one", "address", 2)).toBe(false);
+  expect(acceptInputRequest("token-two", "address", 2)).toBe(true);
+  expect(acceptInputRequest("token-one", "address", 10_001)).toBe(true);
+});

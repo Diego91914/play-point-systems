@@ -309,6 +309,11 @@ Foot file|Don't go too hard or the good rubbing turns unpleasant.|My rough pad w
 Roll-on deodorant|She rolled my little ball back and forth before getting dressed.|My ball picks up liquid inside a capped bottle.|I apply deodorant to the underarm with a rolling applicator.|roll on
 `;
 const categories = ["Household objects", "Kitchen", "Gardening", "Office supplies", "Technology", "Sports", "Clothing", "Animals", "Vehicles", "Travel", "Nature", "Personal care"];
+const specializedAnswers = new Set([
+  "Citrus reamer", "Garden dibber", "Rooting hormone", "Peat pellet", "Fiddler crab",
+  "Drip irrigation emitter", "Fiber optic connector", "Thermal paste", "Lacrosse pocket",
+  "Bowerbird", "Frigatebird", "Bolas spider", "Tidal bore",
+]);
 const ends = [7, 20, 30, 40, 50, 60, 70, 80, 85, 90, 95, 100];
 function parse(source: string, rating: Rating, prefix: string): Riddle[] {
   return source.trim().split("\n").filter(Boolean).map((line, index) => {
@@ -318,7 +323,7 @@ function parse(source: string, rating: Rating, prefix: string): Riddle[] {
       rating, answer, clues: [first, second, third],
       aliases: aliases.split(",").filter(Boolean),
       category: categories[ends.findIndex(end => index < end)],
-      difficulty: "Progressive", active: true, version: 1,
+      difficulty: specializedAnswers.has(answer) ? "Challenging" : "Standard", active: true, version: 1,
     };
   });
 }

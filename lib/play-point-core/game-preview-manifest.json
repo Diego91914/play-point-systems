@@ -1112,6 +1112,58 @@
       "blockedRequests": [],
       "allowedApiRequests": [],
       "pageErrors": []
+    },
+    {
+      "id": "sounds-wrong",
+      "gameIds": [
+        "sounds-wrong"
+      ],
+      "launchHref": "/games/sounds-wrong",
+      "captureRoute": "/games/sounds-wrong",
+      "sourceUrl": "http://127.0.0.1:3001/games/sounds-wrong",
+      "resolvedUrl": "http://127.0.0.1:3001/games/sounds-wrong",
+      "sourceRepository": "Diego91914/play-point-systems",
+      "sourceRevision": "7387c8d0dc984c2fbfc447f23d505bd1481b5e9b",
+      "capturedAt": "2026-12-16T15:09:56.116Z",
+      "width": 1280,
+      "height": 960,
+      "crop": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 960
+      },
+      "label": "Sounds Wrong! · room setup screenshot",
+      "alt": "Sounds Wrong! room entry with a yellow title, room code, and guest and spectator controls.",
+      "sharedSelector": false,
+      "files": [
+        {
+          "src": "/images/game-previews/sounds-wrong-6fe9c1dd68df-480.webp",
+          "width": 480,
+          "height": 360,
+          "bytes": 8062,
+          "sha256": "55dcb564478356e545c6d1fa40c512960a0cb5ee96d65a772fcd3981a8aeea43"
+        },
+        {
+          "src": "/images/game-previews/sounds-wrong-6fe9c1dd68df-800.webp",
+          "width": 800,
+          "height": 600,
+          "bytes": 16268,
+          "sha256": "5c30cbe605038a67e8b1975f0818f5732c3e7e77f196d25771c3a1039265eebd"
+        },
+        {
+          "src": "/images/game-previews/sounds-wrong-6fe9c1dd68df-1280.webp",
+          "width": 1280,
+          "height": 960,
+          "bytes": 28706,
+          "sha256": "d018ab5cb9a03dcca0c1dbe8b2963843cb7ffdebfb84caa6dd1715b50f9084c9"
+        }
+      ],
+      "rawSha256": "6fe9c1dd68df0ac1cd6d1e77e71ab981181f961e06dd5ab1c8e22d5c62641375",
+      "environment": "Local anonymous launch, API requests and service workers blocked.",
+      "blockedRequests": [],
+      "allowedApiRequests": [],
+      "pageErrors": []
     }
   ]
 }

@@ -34,7 +34,7 @@ function nameOf(value: unknown) {
 }
 function auth(state: Room, id: unknown, secret: unknown) {
   const p = state.players.find((p) => p.id === id);
-  if (!p || typeof secret !== "string")
+  if (!p || typeof secret !== "string" || !/^(?:[a-f0-9]{64}|[A-Za-z0-9_-]{43})$/.test(secret))
     throw new Error("Invalid player session.");
   const a = Buffer.from(p.tokenHash, "hex"),
     b = Buffer.from(hash(secret), "hex");

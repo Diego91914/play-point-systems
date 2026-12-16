@@ -22,8 +22,8 @@ const demos: Record<string, GameExperienceDemo> = {
     payoff: "Suspicious clues. Innocent answers.",
     facts: ["Party Games", "2+ players", "Recommended for 4–12", "Selectable content"],
     steps: [
-      { eyebrow: "Clue", headline: "I get hot when you turn me on.", detail: "Read the clue and submit a private guess on your phone.", accent: "violet" },
-      { eyebrow: "Reveal", headline: "A clothes iron!", detail: "The sooner you solve the riddle, the more points you earn in Think Clean.", accent: "amber" },
+      { eyebrow: "Clue", headline: "I make a fuss when your time is up.", detail: "Read the clue and submit a private guess on your phone.", accent: "violet" },
+      { eyebrow: "Reveal", headline: "A kitchen countdown clock!", detail: "The sooner you solve the riddle, the more points you earn in Think Clean.", accent: "amber" },
       { eyebrow: "Vote", headline: "Pick the funniest wrong answer", detail: "With three or more active players, the host can enable an anonymous vote for the funniest wrong answer.", accent: "violet" },
     ],
   },
