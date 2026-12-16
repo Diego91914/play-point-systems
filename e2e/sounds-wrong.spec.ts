@@ -11,6 +11,8 @@ const player = (id: string, name: string, spectator = false): Player => ({
 });
 
 test("host, guest and public display share the round and recover after refresh", async ({ browser, page }, info) => {
+  // Three independent browser contexts exercise separate phones and a crowd display.
+  test.setTimeout(90_000);
   const host = player("host", "Host");
   const guest = player("guest", "Guest");
   const viewer = player("viewer", "Crowd", true);
