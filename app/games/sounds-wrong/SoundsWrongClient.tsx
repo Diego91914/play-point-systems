@@ -251,9 +251,9 @@ export function SoundsWrongClient() {
       {connection && <p role="status" className="rounded-xl bg-amber-950 p-3">{connection}</p>}
       {!credentials ? <section className={panel}>
         {recovery && <button className={primary} disabled={busy} onClick={() => open("rejoin_player")}>Rejoin Game</button>}
-        <label className="block">Your name<input className={field} autoComplete="given-name" value={name} maxLength={24} onChange={e => setName(e.target.value)} /></label>
+        <label className="block">Your name<input className={field} autoComplete="given-name" disabled={!origin} value={name} maxLength={24} onChange={e => setName(e.target.value)} /></label>
         {!code && <button className={primary} disabled={busy || !name.trim()} onClick={() => open("create")}>Create Room</button>}
-        <label className="block">Room code<input className={field} value={code} maxLength={6} autoCapitalize="characters" spellCheck={false} onChange={e => {
+        <label className="block">Room code<input className={field} disabled={!origin} value={code} maxLength={6} autoCapitalize="characters" spellCheck={false} onChange={e => {
           setCanRecover(false); setCode(e.target.value.toUpperCase());
         }} /></label>
         <div className="flex flex-wrap gap-2">
