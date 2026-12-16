@@ -7,6 +7,7 @@ import { releasePlayAmplifiedSession } from "@/lib/play-point-core/room-registry
 
 const ROOM_TABLES = {
   "thats-your-story": "ppl_thats_your_story_rooms",
+  "sounds-wrong": "ppl_sounds_wrong_rooms",
   "on-my-list": "ppl_on_my_list_rooms",
   "chain-reaction": "ppl_chain_reaction_rooms",
   "how-close": "ppl_how_close_rooms",
@@ -106,7 +107,7 @@ export async function POST(request: NextRequest) {
     const supabase = getSupabaseServerClient();
     const table = ROOM_TABLES[game];
     const query = supabase.from(table);
-    const { data, error } = await (game === "thats-your-story"
+    const { data, error } = await ((game === "thats-your-story" || game === "sounds-wrong")
       ? query.select("code,state,updated_at,expires_at")
       : query.select("code,state,updated_at")).eq("code", code).maybeSingle();
     if (error) throw new Error(error.message);
@@ -117,14 +118,14 @@ export async function POST(request: NextRequest) {
 
     const row = data as RoomRow;
     const session = authenticate(row.state, body.playerId, body.token);
-    if (row.state.playAmplifiedEndedAt || (game === "thats-your-story" && row.expires_at && Date.parse(row.expires_at) <= Date.now())) {
+    if (row.state.playAmplifiedEndedAt || ((game === "thats-your-story" || game === "sounds-wrong") && row.expires_at && Date.parse(row.expires_at) <= Date.now())) {
       if (action === "quit" && session.isHost) await releasePlayAmplifiedSession(code);
       return NextResponse.json({ success: true, ended: true, alreadyEnded: true, isHost: session.isHost }, { headers: { "Cache-Control": "private, no-store" } });
     }
 
     if (action === "quit") {
       if (!session.isHost) return NextResponse.json({ error: "Only the host can end the game." }, { status: 403 });
-      const endedAt = new Date(game === "thats-your-story" && row.updated_at
+      const endedAt = new Date((game === "thats-your-story" || game === "sounds-wrong") && row.updated_at
         ? Math.max(Date.now(), Date.parse(row.updated_at) + 1)
         : Date.now()).toISOString();
       let update = supabase.from(table)
@@ -153,7 +154,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, ended: false, isHost: true }, { headers: { "Cache-Control": "private, no-store" } });
     }
 
-    return NextResponse.json({ success: true, ended: false, isHost: session.isHost, ...(game === "thats-your-story" && session.isHost ? { roundId: row.state.roundId } : {}) }, { headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json({ success: true, ended: false, isHost: session.isHost, ...((game === "thats-your-story" || game === "sounds-wrong") && session.isHost ? { roundId: row.state.roundId } : {}) }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to control room.";
     const status = message === "Invalid player session." ? 403 : 400;

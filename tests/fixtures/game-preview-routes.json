@@ -30,6 +30,11 @@
     "launchHref": "/games/thats-your-story"
   },
   {
+    "id": "sounds-wrong",
+    "href": "/play-amplified/games/sounds-wrong",
+    "launchHref": "/games/sounds-wrong"
+  },
+  {
     "id": "phone-holdem",
     "href": "/play-amplified/games/phone-holdem",
     "launchHref": "/games/holdem"

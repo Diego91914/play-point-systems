@@ -17,6 +17,16 @@ export type GameExperienceDemo = {
 };
 
 const demos: Record<string, GameExperienceDemo> = {
+  "sounds-wrong": {
+    hook: "It’s not what you’re thinking.",
+    payoff: "Suspicious clues. Innocent answers.",
+    facts: ["Party Games", "2+ players", "Recommended for 4–12", "Selectable content"],
+    steps: [
+      { eyebrow: "Clue", headline: "I make a fuss when your time is up.", detail: "Read the clue and submit a private guess on your phone.", accent: "violet" },
+      { eyebrow: "Reveal", headline: "A kitchen countdown clock!", detail: "The sooner you solve the riddle, the more points you earn in Think Clean.", accent: "amber" },
+      { eyebrow: "Vote", headline: "Pick the funniest wrong answer", detail: "With three or more active players, the host can enable an anonymous vote for the funniest wrong answer.", accent: "violet" },
+    ],
+  },
   "thats-your-story": {
     hook: "The library put your photo on a wanted poster. The only clue is an overdue cookbook.",
     payoff: "Wait until the votes are in to find out who came up with your favorite explanation.",

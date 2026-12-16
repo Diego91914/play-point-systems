@@ -2,7 +2,7 @@
 
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
-type SocialGame = "thats-your-story" | "on-my-list" | "chain-reaction" | "how-close" | "inside-man" | "all-about-you" | "holdem";
+type SocialGame = "sounds-wrong" | "thats-your-story" | "on-my-list" | "chain-reaction" | "how-close" | "inside-man" | "all-about-you" | "holdem";
 type Session = { code: string; playerId: string; token: string };
 
 export function SocialRoomController({
@@ -91,7 +91,7 @@ export function SocialRoomController({
         body: JSON.stringify({ action: "status", game, ...session }),
       });
       const json = await response.json();
-      if (game === "thats-your-story" && getSession()?.token !== session.token) return;
+      if ((game === "thats-your-story" || game === "sounds-wrong") && getSession()?.token !== session.token) return;
       if (!response.ok) {
         if ([401, 403, 404, 410].includes(response.status)) {
           clearSession();
@@ -219,8 +219,8 @@ export function SocialRoomController({
           ) : null}
           {isHost ? (
             <>
-              <button disabled={busy} onClick={() => void startOver()} className="mt-2 min-h-12 w-full rounded-2xl border border-white/10 bg-white/[.04] px-4 py-3 text-left text-sm font-black text-white transition hover:bg-white/[.08] disabled:opacity-40">↻ &nbsp;START OVER</button>
-              <button disabled={busy} onClick={() => void quitGame()} className="mt-2 min-h-12 w-full rounded-2xl border border-rose-300/20 bg-rose-300/[.08] px-4 py-3 text-left text-sm font-black text-rose-100 transition hover:bg-rose-300/[.13] disabled:opacity-40">QUIT GAME FOR EVERYONE</button>
+              {game !== "sounds-wrong" && <button disabled={busy} onClick={() => void startOver()} className="mt-2 min-h-12 w-full rounded-2xl border border-white/10 bg-white/[.04] px-4 py-3 text-left text-sm font-black text-white transition hover:bg-white/[.08] disabled:opacity-40">↻ &nbsp;START OVER</button>}
+              <button disabled={busy} onClick={() => void quitGame()} className="mt-2 min-h-12 w-full rounded-2xl border border-rose-300/20 bg-rose-300/[.08] px-4 py-3 text-left text-sm font-black text-rose-100 transition hover:bg-rose-300/[.13] disabled:opacity-40">{game === "sounds-wrong" ? "END GAME" : "QUIT GAME FOR EVERYONE"}</button>
             </>
           ) : null}
         </div>

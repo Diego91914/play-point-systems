@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  advanceStackRound,
   initialStackState,
   normalizeStackState,
   scoreStack,
@@ -8,13 +9,17 @@ import {
 } from "@/lib/play-point-core/clear-stack-engine";
 import { readFileSync } from "node:fs";
 
+function scoreConfirmedRound(state: StackState, makes: number): StackState {
+  return scoreStack(state.awaitingRoundStart ? advanceStackRound(state) : state, makes);
+}
+
 function playSet(state: StackState, makesByRound: number[][]): StackState {
   const set = state.currentSet;
   while (state.phase === "playing" && state.currentSet === set) {
     const playerIndex = state.turn;
     const player = state.players[playerIndex];
     const makes = makesByRound[state.round]?.[playerIndex] ?? 0;
-    state = scoreStack(state, Math.min(makes, player.remaining));
+    state = scoreConfirmedRound(state, Math.min(makes, player.remaining));
   }
   return state;
 }
@@ -25,17 +30,17 @@ describe("Clear the Stack scoring audit", () => {
       { mode: "best_of_3", setsToPlay: 3 });
 
     // Gary makes 2 in R1, 1 in R2 and 1 in R3, leaving one disc for the set-end penalty.
-    state = scoreStack(state, 2);
+    state = scoreConfirmedRound(state, 2);
     expect(state.players[0].remaining).toBe(3);
     expect(state.round).toBe(0);
-    state = scoreStack(state, 0); // Channing's R1
+    state = scoreConfirmedRound(state, 0); // Channing's R1
     expect(state.round).toBe(1);
-    state = scoreStack(state, 1); // Gary's R2
+    state = scoreConfirmedRound(state, 1); // Gary's R2
     expect(state.players[0].remaining).toBe(2);
-    state = scoreStack(state, 0); // Channing's R2
-    state = scoreStack(state, 1); // Gary's R3
+    state = scoreConfirmedRound(state, 0); // Channing's R2
+    state = scoreConfirmedRound(state, 1); // Gary's R3
     expect(state.players[0].remaining).toBe(1);
-    state = scoreStack(state, 0); // Channing's R3; the set now closes.
+    state = scoreConfirmedRound(state, 0); // Channing's R3; the set now closes.
 
     expect(state.setResults[0].scores[0]).toBe(3.5);
     expect(state.players[0].score).toBe(3.5);
@@ -67,7 +72,7 @@ describe("Clear the Stack scoring audit", () => {
 
   it.each([0, 1, 2, 3, 4, 5])("carries %i remaining disc(s) forward without inventing a fourth round", remaining => {
     let state = startStack(initialStackState(20, 5), ["Gary"], 20, 5);
-    state = scoreStack(state, 5 - remaining);
+    state = scoreConfirmedRound(state, 5 - remaining);
 
     if (remaining === 0) {
       expect(state.phase).toBe("finished");
@@ -76,10 +81,10 @@ describe("Clear the Stack scoring audit", () => {
       expect(state.phase).toBe("playing");
       expect(state.round).toBe(1);
       expect(state.players[0].remaining).toBe(remaining);
-      state = scoreStack(state, 0);
+      state = scoreConfirmedRound(state, 0);
       expect(state.round).toBe(2);
       expect(state.players[0].remaining).toBe(remaining);
-      state = scoreStack(state, 0);
+      state = scoreConfirmedRound(state, 0);
       expect(state.phase).toBe("finished");
       expect(state.players[0].rounds).toHaveLength(3);
       expect(state.players[0].rounds[2]).toBe(0);

@@ -24,7 +24,7 @@ test("browsing all game details preserves sessions and never loads or mutates ga
   await page.goto("/__preview-test-bootstrap");
   await page.evaluate(async () => {
     // Synthetic test fixtures only. Capture generation never uses saved state.
-    for (const slug of ["mystery", "chain-reaction", "how-close", "inside-man", "on-my-list", "all-about-you", "live-craps"]) {
+    for (const slug of ["mystery", "chain-reaction", "how-close", "inside-man", "on-my-list", "all-about-you", "live-craps", "sounds-wrong"]) {
       const key = `pps-${slug}-session`;
       localStorage.setItem(key, JSON.stringify({ code: "TESTAB", playerId: "preview-test-player", token: "not-a-real-token" }));
       localStorage.setItem(`${key}:retention`, JSON.stringify({ code: "TESTAB", firstSeenAt: 1, role: "guest" }));
@@ -134,7 +134,11 @@ test("browsing all game details preserves sessions and never loads or mutates ga
     await expect(experience.getByRole("heading", { level: 2 })).toHaveText("Understand the experience before you play.");
     expect(await experience.locator("[data-experience-step]").count()).toBeGreaterThan(0);
     await expect(experience.locator("[data-experience-step]").first().getByRole("heading", { level: 3 })).toBeVisible();
-    await expect(page.locator("[data-game-preview]")).toHaveCount(0);
+    const hasDetailScreenshot = game.id === "thats-your-story" || game.id === "sounds-wrong";
+    await expect(page.locator("[data-game-preview]")).toHaveCount(hasDetailScreenshot ? 1 : 0);
+    if (hasDetailScreenshot) {
+      await expect(page.locator(`[data-game-preview="${game.id}"] img`)).toBeVisible();
+    }
     await expect(page.locator("iframe, object, embed")).toHaveCount(0);
     const launchTitle = game!.title.replace(/^Play\s+/i, "").toUpperCase();
     const launch = experience.getByRole("link", { name: `PLAY ${launchTitle} →` });
