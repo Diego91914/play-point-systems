@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { changeStackPlayers, configureStack, defaultStackMatch, initialStackState, normalizeStackState, preserveDraftPlayerNames, replayStack, scoreStack, startStack } from "@/lib/play-point-core/clear-stack-engine";
+import { advanceStackRound, type StackState, changeStackPlayers, configureStack, defaultStackMatch, initialStackState, normalizeStackState, preserveDraftPlayerNames, replayStack, scoreStack, startStack } from "@/lib/play-point-core/clear-stack-engine";
 import { readFileSync } from "node:fs";
+
+function scoreConfirmedRound(state: StackState, makes: number): StackState {
+  return scoreStack(state.awaitingRoundStart ? advanceStackRound(state) : state, makes);
+}
 
 describe("Clear the Stack host-owned scoring engine", () => {
   it("requires all player names from the host and rejects duplicates", () => {
@@ -12,11 +16,12 @@ describe("Clear the Stack host-owned scoring engine", () => {
 
   it("scores all three rounds correctly and takes the -2-per-left-disc penalty exactly once", () => {
     let game = startStack(initialStackState(20, 10), ["Tyler"], 20, 10);
-    game = scoreStack(game, 2); // +4, 8 discs left
+    game = scoreConfirmedRound(game, 2); // +4, 8 discs left
     expect(game.round).toBe(1);
-    game = scoreStack(game, 3); // +3, 5 discs left
+    expect(() => scoreStack(game, 3)).toThrow("Start the next round before scoring.");
+    game = scoreConfirmedRound(game, 3); // +3, 5 discs left
     expect(game.round).toBe(2);
-    game = scoreStack(game, 1); // +0.5 -10 penalty
+    game = scoreConfirmedRound(game, 1); // +0.5 -10 penalty
     expect(game.phase).toBe("finished");
     expect(game.players[0].remaining).toBe(4);
     expect(game.players[0].score).toBe(-0.5);
@@ -25,12 +30,12 @@ describe("Clear the Stack host-owned scoring engine", () => {
 
   it("moves from player to player and skips fully cleared stacks", () => {
     let game = startStack(initialStackState(15, 5), ["Chan", "Tyler"], 15, 5, { mode: "quick", setsToPlay: 1 });
-    game = scoreStack(game, 5); // Chan clears in round one
+    game = scoreConfirmedRound(game, 5); // Chan clears in round one
     expect(game.turn).toBe(1);
-    game = scoreStack(game, 0);
+    game = scoreConfirmedRound(game, 0);
     expect(game.round).toBe(1);
     expect(game.turn).toBe(1);
-    game = scoreStack(game, 5);
+    game = scoreConfirmedRound(game, 5);
     expect(game.phase).toBe("finished");
     expect(game.players.map(player => player.score)).toEqual([10, 5]);
   });
@@ -60,8 +65,8 @@ describe("Clear the Stack host-owned scoring engine", () => {
 
   it("starts a new game with the same players, empty scores, and full stacks", () => {
     let state = startStack(initialStackState(30, 20), ["Ty", "Chan"], 30, 20, { mode: "quick", setsToPlay: 1 });
-    state = scoreStack(state, 20); // Player one clears the stack.
-    state = scoreStack(state, 20); // Player two clears and finishes.
+    state = scoreConfirmedRound(state, 20); // Player one clears the stack.
+    state = scoreConfirmedRound(state, 20); // Player two clears and finishes.
     expect(state.phase).toBe("finished");
     const replay = replayStack(state);
     expect(replay.phase).toBe("playing");
@@ -78,8 +83,8 @@ describe("Clear the Stack host-owned scoring engine", () => {
 
   it("changes the roster without creating a new spectator session", () => {
     let state = startStack(initialStackState(20, 5), ["Ty", "Chan"], 20, 5, { mode: "quick", setsToPlay: 1 });
-    state = scoreStack(state, 5);
-    state = scoreStack(state, 5);
+    state = scoreConfirmedRound(state, 5);
+    state = scoreConfirmedRound(state, 5);
     expect(state.phase).toBe("finished");
     const draft = changeStackPlayers(state);
     expect(draft).toMatchObject({ ...initialStackState(20, 5), match: state.match });
@@ -101,7 +106,7 @@ describe("Clear the Stack host-owned scoring engine", () => {
     expect(state.match).toEqual({ mode: "best_of_3", setsToPlay: 3 });
     expect(state.currentSet).toBe(1);
     // Three scoring rounds: Chan makes two each round; Tyler misses all six.
-    for (const makes of [2, 0, 2, 0, 2, 0]) state = scoreStack(state, makes);
+    for (const makes of [2, 0, 2, 0, 2, 0]) state = scoreConfirmedRound(state, makes);
     expect(state.phase).toBe("playing");
     expect(state.currentSet).toBe(2);
     expect(state.round).toBe(0);
@@ -115,7 +120,7 @@ describe("Clear the Stack host-owned scoring engine", () => {
     const quick = startStack(initialStackState(20, 6), ["Chan", "Tyler"], 20, 6, { mode: "quick", setsToPlay: 1 });
     expect(quick.match).toEqual({ mode: "quick", setsToPlay: 1 });
     let quickResult = quick;
-    for (const makes of [2, 0, 2, 0, 2, 0]) quickResult = scoreStack(quickResult, makes);
+    for (const makes of [2, 0, 2, 0, 2, 0]) quickResult = scoreConfirmedRound(quickResult, makes);
     expect(quickResult.phase).toBe("finished");
     expect(quickResult.matchWinnerIndex).toBe(0);
     expect(quickResult.setResults[0].winnerIndex).toBe(0);
@@ -124,11 +129,11 @@ describe("Clear the Stack host-owned scoring engine", () => {
 
     let state = startStack(initialStackState(20, 6), ["Chan", "Tyler"], 20, 6, { mode: "best_of_3", setsToPlay: 3 });
     // All miss: the set is tied and neither player earns a set.
-    for (let i = 0; i < 6; i++) state = scoreStack(state, 0);
+    for (let i = 0; i < 6; i++) state = scoreConfirmedRound(state, 0);
     expect(state.setResults[0]).toMatchObject({ winnerIndex: null, tied: true });
     expect(state.setsWon).toEqual([0, 0]);
     // Tie two more sets. No set winner means the completed match is an explicit draw.
-    for (let set = 0; set < 2; set++) for (let i = 0; i < 6; i++) state = scoreStack(state, 0);
+    for (let set = 0; set < 2; set++) for (let i = 0; i < 6; i++) state = scoreConfirmedRound(state, 0);
     expect(state.phase).toBe("finished");
     expect(state.matchTied).toBe(true);
     expect(state.matchWinnerIndex).toBeNull();
@@ -139,11 +144,11 @@ describe("Clear the Stack host-owned scoring engine", () => {
     let state = startStack(initialStackState(20, 6), ["Chan", "Tyler", "Judy"], 20, 6,
       { mode: "points", setsToPlay: 2 });
     // Set 1: Chan wins narrowly on a low-scoring set.
-    for (const makes of [1, 0, 0, 0, 0, 0, 0, 0, 0]) state = scoreStack(state, makes);
+    for (const makes of [1, 0, 0, 0, 0, 0, 0, 0, 0]) state = scoreConfirmedRound(state, makes);
     expect(state.currentSet).toBe(2);
     expect(state.setsWon).toEqual([1, 0, 0]);
     // Set 2: Tyler clears all six discs for a large point total.
-    for (const makes of [0, 6, 0, 0, 0, 0, 0]) state = scoreStack(state, makes);
+    for (const makes of [0, 6, 0, 0, 0, 0, 0]) state = scoreConfirmedRound(state, makes);
     expect(state.phase).toBe("finished");
     expect(state.setsWon).toEqual([1, 1, 0]);
     expect(state.players.map(player => player.score)).toEqual([-20, 0, -24]);
@@ -153,7 +158,7 @@ describe("Clear the Stack host-owned scoring engine", () => {
   it("preserves match and partial score state across refresh and rematches", () => {
     let state = startStack(initialStackState(25, 10), ["Chan", "Tyler"], 25, 10,
       { mode: "best_of_5", setsToPlay: 5 });
-    state = scoreStack(state, 4);
+    state = scoreConfirmedRound(state, 4);
     const refreshed = JSON.parse(JSON.stringify(state)) as typeof state;
     expect(refreshed.match).toEqual({ mode: "best_of_5", setsToPlay: 5 });
     expect(refreshed.players[0].score).toBe(8);
@@ -165,8 +170,8 @@ describe("Clear the Stack host-owned scoring engine", () => {
 
     // Win the first three sets, triggering the Best of 5 clinch.
     state = refreshed;
-    for (const makes of [0, 2, 0, 2, 0]) state = scoreStack(state, makes);
-    for (let set = 0; set < 2; set++) for (const makes of [2, 0, 2, 0, 2, 0]) state = scoreStack(state, makes);
+    for (const makes of [0, 2, 0, 2, 0]) state = scoreConfirmedRound(state, makes);
+    for (let set = 0; set < 2; set++) for (const makes of [2, 0, 2, 0, 2, 0]) state = scoreConfirmedRound(state, makes);
     expect(state.phase).toBe("finished");
     expect(state.matchWinnerIndex).toBe(0);
     const replay = replayStack(state);

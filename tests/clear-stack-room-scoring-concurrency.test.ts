@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createGamesSessionToken } from "@/lib/play-point-core/games-session";
-import { initialStackState, scoreStack, startStack, type StackState } from "@/lib/play-point-core/clear-stack-engine";
+import { advanceStackRound, initialStackState, scoreStack, startStack, type StackState } from "@/lib/play-point-core/clear-stack-engine";
 
 type Room = {
   id: string; code: string; spectator_token: string; state_version: number;
@@ -198,9 +198,9 @@ describe("Clear the Stack authoritative score synchronization", () => {
       { mode: "best_of_3", setsToPlay: 3 });
     beforeFinalThrow = scoreStack(beforeFinalThrow, 0); // A, R1
     beforeFinalThrow = scoreStack(beforeFinalThrow, 0); // B, R1
-    beforeFinalThrow = scoreStack(beforeFinalThrow, 0); // A, R2
+    beforeFinalThrow = scoreStack(advanceStackRound(beforeFinalThrow), 0); // A, R2
     beforeFinalThrow = scoreStack(beforeFinalThrow, 0); // B, R2
-    beforeFinalThrow = scoreStack(beforeFinalThrow, 0); // A, R3
+    beforeFinalThrow = scoreStack(advanceStackRound(beforeFinalThrow), 0); // A, R3
     expect([beforeFinalThrow.currentSet, beforeFinalThrow.round, beforeFinalThrow.turn]).toEqual([1, 2, 1]);
     state.room = { ...state.room!, status: "playing", state_version: 5, game_state: beforeFinalThrow };
     const snapshot = structuredClone(beforeFinalThrow);
