@@ -7,6 +7,8 @@ import { ClearTheStackClient } from "@/app/games/clear-the-stack/ClearTheStackCl
 import { RoomInviteSessionGuard } from "@/app/games/_components/RoomInviteSessionGuard";
 import { getPlayPointBrowserSupabaseClient } from "@/lib/play-point-core/play-point-browser-supabase";
 import { platformFetch, setMobileGameSession } from "@/lib/play-point-core/platform-fetch";
+import { ShotClient } from "./ShotClient";
+import { isShotRoute, shotPath, shotUtilities } from "./shot-routes";
 import { APPLICATIONS, mobileGames, type MobileTarget } from "./registry";
 import { apiOrigin, go, initializeMobile, native, openExternal, restoreAccount, scanInvite, tapFeedback } from "./runtime";
 import "./mobile.css";
@@ -92,7 +94,8 @@ function AppRoot() {
   const [scanMessage, setScanMessage] = useState("");
   const wakeRef = useRef<WakeLockSentinel | null>(null);
   const path = route.split("?")[0];
-  const inGame = availablePaths.has(path);
+  const inShot = target === "disc-golf" && isShotRoute(route);
+  const inGame = availablePaths.has(path) || inShot;
   const current = games.find(g => g.launchHref.split("?")[0] === path && g.bundled);
 
   useEffect(() => {
@@ -100,17 +103,17 @@ function AppRoot() {
     let dispose: (() => Promise<unknown>) | undefined;
     const readRoute = () => setRoute(window.location.pathname + window.location.search);
     const saveRoute = () => {
-      if (availablePaths.has(window.location.pathname)) {
+      if (availablePaths.has(window.location.pathname) || isShotRoute(window.location.pathname)) {
         try { localStorage.setItem(lastRouteKey, window.location.pathname + window.location.search); } catch {}
       }
     };
     const resume = () => {
       window.dispatchEvent(new Event("focus"));
-      if (native && availablePaths.has(window.location.pathname)) setLocked(true);
+      if (native && (availablePaths.has(window.location.pathname) || isShotRoute(window.location.pathname))) setLocked(true);
       void restoreAccount().then(ok => { if (alive) setSignedIn(ok); });
     };
     const back = () => {
-      if (availablePaths.has(window.location.pathname)) setConfirmBack(true);
+      if (availablePaths.has(window.location.pathname) || isShotRoute(window.location.pathname)) setConfirmBack(true);
       else go(home);
     };
     window.addEventListener("popstate", readRoute);
@@ -123,7 +126,7 @@ function AppRoot() {
     if (native && window.location.pathname === "/") {
       try {
         const saved = localStorage.getItem(lastRouteKey);
-        if (saved && availablePaths.has(saved.split("?")[0])) go(saved);
+        if (saved && (availablePaths.has(saved.split("?")[0]) || isShotRoute(saved))) go(saved);
       } catch {}
     }
     void initializeMobile(resume, () => { saveRoute(); if (availablePaths.has(window.location.pathname)) setLocked(true); },
@@ -163,6 +166,12 @@ function AppRoot() {
   }
   let content: React.ReactNode = null;
   if (account) content = <Account close={() => setAccount(false)} signedIn={signedIn} update={setSignedIn} />;
+  else if (inShot) content = <ShotClient route={route.slice("/shot".length)} onExit={leave}
+    onRoute={(path, replace) => {
+      const next = "/shot" + path;
+      if (replace) { window.history.replaceState(null, "", next); window.dispatchEvent(new PopStateEvent("popstate")); }
+      else go(next);
+    }} />;
   else if (current?.id === "clear-the-stack") content = <ClearTheStackClient recordsEnabled={signedIn} />;
   else if (current?.id === "on-my-list") content = <RoomInviteSessionGuard storageKey="pps-on-my-list-session" roomApiBase="/api/games/on-my-list"><OnMyListClient /></RoomInviteSessionGuard>;
   else if (current?.id === "thats-your-story") content = <RoomInviteSessionGuard credentialsInHeaders storageKey="pps-thats-your-story-session" roomApiBase="/api/games/thats-your-story"><ThatsYourStoryClient /></RoomInviteSessionGuard>;
@@ -173,20 +182,24 @@ function AppRoot() {
     {native && <button className={button} onClick={async () => {
       try {
         const path = await scanInvite();
-        if (path && availablePaths.has(path.split("?")[0])) { setScanMessage(""); go(path); }
+        if (path && (availablePaths.has(path.split("?")[0]) || (target === "disc-golf" && isShotRoute(path)))) { setScanMessage(""); go(path); }
         else setScanMessage("This code does not open a game in this app. You can still join on the web.");
       } catch { setScanMessage("Camera scan was cancelled or unavailable. Enter the room code in the game instead."); }
     }}>Scan room QR code</button>}
-    {target === "disc-golf" && <button className="block p-3 underline" onClick={() => void openExternal(apiOrigin + "/shot-caddy/tools/random-doubles")}>Doubles Generator · Open web</button>}
     {scanMessage && <p role="status">{scanMessage}</p>}
-    {target === "disc-golf" && <button className={button} onClick={() => void openExternal(apiOrigin + "/live/quick-score")}>QuickScore · Open web</button>}
-    {target === "disc-golf" && <button className="block p-3 underline" onClick={() => void openExternal(apiOrigin + "/shot-caddy")}>Shot Caddy tools · Open web</button>}
+    {target === "disc-golf" && <div className="grid gap-3 sm:grid-cols-2">{shotUtilities.map(tool => <article key={tool.id} className="space-y-2 rounded-2xl border border-white/15 bg-white/5 p-4">
+      <h2 className="text-xl font-black">{tool.title}</h2><p className="text-sm text-white/70">{tool.description}</p>
+      <button className={button} onClick={() => go("/shot" + tool.path)}>Play</button>
+    </article>)}</div>}
     <div className="grid gap-3 sm:grid-cols-2">{games.map(game => <article key={game.id} className="space-y-2 rounded-2xl border border-white/15 bg-white/5 p-4">
       <h2 className="text-xl font-black">{game.title}</h2><p className="text-sm text-white/70">{game.description}</p>
       <button className={button} onClick={() => {
         void tapFeedback();
-        if (game.bundled) go(game.launchHref); else void openExternal(apiOrigin + game.launchHref);
-      }}>{game.bundled ? "Play" : "Open web version"}</button>
+        const shot = target === "disc-golf" ? shotPath(game) : null;
+        if (shot) go("/shot" + shot);
+        else if (game.bundled) go(game.launchHref);
+        else void openExternal(apiOrigin + game.launchHref);
+      }}>{game.bundled || (target === "disc-golf" && shotPath(game)) ? "Play" : "Open web version"}</button>
     </article>)}</div>
   </main>;
 

@@ -53,3 +53,15 @@ export async function shareGameInvite(url: string) {
     await navigator.clipboard.writeText(url);
   }
 }
+
+export function shotClientFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  if (typeof input !== "string" || !input.startsWith("/api/") || input.startsWith("//")) {
+    return Promise.reject(new Error("Invalid Shot Caddy API path"));
+  }
+  if (/^\/api\/checkout(?:[/?]|$)/.test(input)) {
+    return Promise.resolve(Response.json({ error: "Purchases are unavailable in this mobile preview." }, { status: 403 }));
+  }
+  const headers = new Headers(init?.headers);
+  if (gameSession) headers.set("x-pa-native-session", gameSession);
+  return platformFetch(input, { ...init, headers });
+}

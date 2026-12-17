@@ -14,8 +14,8 @@
     "previews:capture": "node scripts/capture-game-previews.mjs",
     "previews:validate": "vitest run tests/game-previews.test.ts",
     "test:previews": "playwright test --config playwright.previews.config.ts",
-    "mobile:build": "vite build --config mobile/vite.config.ts",
-    "mobile:dev": "vite --config mobile/vite.config.ts",
+    "mobile:build": "node scripts/mobile/unpack-shot.mjs && vite build --config mobile/vite.config.ts",
+    "mobile:dev": "node scripts/mobile/unpack-shot.mjs && vite --config mobile/vite.config.ts",
     "mobile:sync": "node scripts/mobile/sync.mjs",
     "mobile:disc": "node scripts/mobile/sync.mjs disc-golf",
     "mobile:social": "node scripts/mobile/sync.mjs social-games"
@@ -55,6 +55,7 @@
     "autoprefixer": "^10.4.23",
     "eslint": "^9",
     "eslint-config-next": "^16.1.7",
+    "fflate": "^0.8.4",
     "postcss": "^8.5.6",
     "qrcode": "^1.5.4",
     "sharp": "0.34.5",

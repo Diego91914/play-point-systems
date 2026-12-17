@@ -23,3 +23,6 @@ mobile/native/**/ios/**/xcuserdata/
 *.p12
 *.mobileprovision
 tsconfig.tsbuildinfo
+
+# Expanded, checksum-verified Shot Caddy client
+mobile/shot-assets/

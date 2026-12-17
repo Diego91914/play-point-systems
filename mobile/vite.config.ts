@@ -8,7 +8,7 @@ const target = process.env.PA_TARGET ?? "disc-golf";
 if (!["disc-golf", "social-games"].includes(target)) throw new Error("Unknown PA_TARGET");
 export default defineConfig({
   root,
-  publicDir: false,
+  publicDir: target === "disc-golf" ? path.join(root, "shot-assets") : false,
   plugins: [react()],
   resolve: {
     alias: [

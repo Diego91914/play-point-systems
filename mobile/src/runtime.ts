@@ -18,6 +18,8 @@ export function routeFromUrl(raw: string): string | null {
     const url = new URL(raw);
     if (!(url.protocol === "https:" && ["playamplified.com", "www.playamplified.com"].includes(url.hostname)) &&
         !(["playamplified-disc-golf:", "playamplified-social-games:"].includes(url.protocol) && url.hostname === "join")) return null;
+    const shotJoin = /^\/shot-caddy\/join\/([A-Z0-9]{6})\/?$/i.exec(url.pathname);
+    if (shotJoin && url.protocol === "https:" && Capacitor.getPlatform() !== "web") return "/shot/join/" + shotJoin[1].toUpperCase();
     const path = url.protocol.startsWith("playamplified-") ? "/games/" + url.pathname.replace(/^\//, "") : url.pathname;
     if (!gamePaths.includes(path)) return null;
     const code = url.searchParams.get("code");
