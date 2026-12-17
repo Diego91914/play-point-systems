@@ -1,4 +1,5 @@
 "use client";
+import { platformFetch, isMobileShell, navigateGameHome } from "@/lib/play-point-core/platform-fetch";
 
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
@@ -84,7 +85,7 @@ export function SocialRoomController({
     setHasSession(true);
 
     try {
-      const response = await fetch("/api/games/social-room-control", {
+      const response = await platformFetch("/api/games/social-room-control", {
         method: "POST",
         cache: "no-store",
         headers: { "content-type": "application/json" },
@@ -123,14 +124,19 @@ export function SocialRoomController({
     return () => window.clearInterval(timer);
   }, [checkRoom]);
 
+  function goHome() {
+    if (isMobileShell()) navigateGameHome();
+    else window.location.href = "/play-amplified";
+  }
+
   function saveForLater() {
-    window.location.href = "/play-amplified";
+    goHome();
   }
 
   function leaveGame() {
     if (!window.confirm("Leave this game on this device? This will not end the room for anyone else.")) return;
     clearSession();
-    window.location.href = "/play-amplified";
+    goHome();
   }
 
   async function startOver() {
@@ -139,13 +145,13 @@ export function SocialRoomController({
     setBusy(true);
     try {
       const response = game === "holdem"
-        ? await fetch("/api/games/social-room-control", {
+        ? await platformFetch("/api/games/social-room-control", {
             method: "POST",
             cache: "no-store",
             headers: { "content-type": "application/json" },
             body: JSON.stringify({ action: "start-over", game, ...session }),
           })
-        : await fetch(`${roomApiBase}/${session.code}`, {
+        : await platformFetch(`${roomApiBase}/${session.code}`, {
             method: "POST",
             cache: "no-store",
             headers: { "content-type": "application/json" },
@@ -166,7 +172,7 @@ export function SocialRoomController({
     if (!session || !window.confirm("End this game for everyone? This closes the room and disconnects every player.")) return;
     setBusy(true);
     try {
-      const response = await fetch("/api/games/social-room-control", {
+      const response = await platformFetch("/api/games/social-room-control", {
         method: "POST",
         cache: "no-store",
         headers: { "content-type": "application/json" },
@@ -195,7 +201,7 @@ export function SocialRoomController({
             <div className="mt-5 text-[10px] font-black uppercase tracking-[.26em] text-amber-100/55">Play Amplified · Room closed</div>
             <h2 className="mt-3 text-3xl font-black tracking-tight text-white">The host ended this game.</h2>
             <p className="mt-3 text-sm leading-6 text-white/58">Your room session has been cleared. You can return to Play Amplified and join or start another game anytime.</p>
-            <button onClick={() => { window.location.href = "/play-amplified"; }} className="mt-7 min-h-14 w-full rounded-2xl bg-[linear-gradient(135deg,#f5d58a,#d5ae5f)] px-4 py-4 font-black text-slate-950 shadow-[0_14px_38px_rgba(213,174,95,.18)] transition hover:brightness-105 active:scale-[.99]">BACK TO PLAY AMPLIFIED</button>
+            <button onClick={goHome} className="mt-7 min-h-14 w-full rounded-2xl bg-[linear-gradient(135deg,#f5d58a,#d5ae5f)] px-4 py-4 font-black text-slate-950 shadow-[0_14px_38px_rgba(213,174,95,.18)] transition hover:brightness-105 active:scale-[.99]">BACK TO PLAY AMPLIFIED</button>
           </div>
         </div>
       </div>

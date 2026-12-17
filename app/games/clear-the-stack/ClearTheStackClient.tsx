@@ -1,4 +1,5 @@
 "use client";
+import { platformFetch, gameInviteOrigin } from "@/lib/play-point-core/platform-fetch";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { recoverClearStackHostRoom } from "@/lib/play-point-core/clear-stack-recovery";
@@ -50,7 +51,7 @@ export function ClearTheStackClient({ recordsEnabled = false }: { recordsEnabled
   const tied = phase === "finished" && (room?.game_state.matchTied
     ?? (leaderboard.length > 1 && leaderboard[0].score === leaderboard[1].score));
   const watchUrl = room && origin ? `${origin}/games/clear-the-stack/join/${room.spectator_token}` : "";
-  useEffect(() => { setOrigin(window.location.origin); }, []);
+  useEffect(() => { setOrigin(gameInviteOrigin()); }, []);
   function applyState(state: StackState) {
     const normalized = normalizeStackState(state, distance, stackSize);
     setPhase(normalized.phase);
@@ -186,7 +187,7 @@ export function ClearTheStackClient({ recordsEnabled = false }: { recordsEnabled
   }
 
   async function createOrResumeRoom() {
-    const response = await fetch("/api/games/clear-the-stack/room", {
+    const response = await platformFetch("/api/games/clear-the-stack/room", {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ distance, stackSize }),
     });
@@ -209,7 +210,7 @@ export function ClearTheStackClient({ recordsEnabled = false }: { recordsEnabled
   ) {
     if (!targetRoom) throw new Error("No shared game is active.");
     const commitActionId = ["makes", "undo"].includes(action) ? (actionId ?? crypto.randomUUID()) : undefined;
-    const response = await fetch("/api/games/clear-the-stack/room", {
+    const response = await platformFetch("/api/games/clear-the-stack/room", {
       method: "PATCH", headers: { "content-type": "application/json" },
       body: JSON.stringify({ id: targetRoom.id, version: expectedVersion ?? targetRoom.state_version, action, ...(commitActionId ? { action_id: commitActionId } : {}), ...extra }),
     });
@@ -286,7 +287,7 @@ export function ClearTheStackClient({ recordsEnabled = false }: { recordsEnabled
         let actionId = "";
         let expectedVersion = room.state_version;
         if (pending) {
-          const statusResponse = await fetch(`/api/games/clear-the-stack/room?id=${encodeURIComponent(room.id)}&action_id=${encodeURIComponent(pending.actionId)}`, { cache: "no-store" });
+          const statusResponse = await platformFetch(`/api/games/clear-the-stack/room?id=${encodeURIComponent(room.id)}&action_id=${encodeURIComponent(pending.actionId)}`, { cache: "no-store" });
           const statusPayload = await statusResponse.json();
           if (!statusResponse.ok || !statusPayload.room) throw new Error(statusPayload.error || "Could not confirm the previous score. Refresh before continuing.");
           const latest = statusPayload.room as HostRoom;
@@ -341,7 +342,7 @@ export function ClearTheStackClient({ recordsEnabled = false }: { recordsEnabled
       let actionId = "";
       let expectedVersion = room.state_version;
       if (pending) {
-        const statusResponse = await fetch(`/api/games/clear-the-stack/room?id=${encodeURIComponent(room.id)}&action_id=${encodeURIComponent(pending.actionId)}`, { cache: "no-store" });
+        const statusResponse = await platformFetch(`/api/games/clear-the-stack/room?id=${encodeURIComponent(room.id)}&action_id=${encodeURIComponent(pending.actionId)}`, { cache: "no-store" });
         const statusPayload = await statusResponse.json();
         if (!statusResponse.ok || !statusPayload.room) throw new Error(statusPayload.error || "Could not confirm the previous action. Refresh before undoing.");
         const latest = statusPayload.room as HostRoom;

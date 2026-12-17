@@ -11,3 +11,15 @@ test-results/
 *.keystore
 android-twa/keystore.properties
 android-twa/local.properties
+
+# Generated mobile web assets and local native build output
+mobile/dist/
+mobile/native/**/android/.gradle/
+mobile/native/**/android/local.properties
+mobile/native/**/android/**/build/
+mobile/native/**/ios/App/Pods/
+mobile/native/**/ios/**/DerivedData/
+mobile/native/**/ios/**/xcuserdata/
+*.p12
+*.mobileprovision
+tsconfig.tsbuildinfo

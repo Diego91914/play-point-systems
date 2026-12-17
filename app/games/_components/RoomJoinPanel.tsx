@@ -1,5 +1,7 @@
 "use client";
 
+import { isMobileShell, shareGameInvite } from "@/lib/play-point-core/platform-fetch";
+
 import { useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 
@@ -63,6 +65,8 @@ export function RoomJoinPanel({
           >
             {copied ? "✓ LINK COPIED" : "COPY JOIN LINK"}
           </button>
+          {isMobileShell() && <button type="button" onClick={() => { void shareGameInvite(joinUrl).catch(() => {}); }}
+            className="mt-3 min-h-12 w-full rounded-2xl border border-white/20 px-4 py-3 font-bold">Share invite</button>}
           {players ? (
             <div className="mt-4 rounded-[24px] border border-white/10 bg-black/20 p-4">
               <div className="flex items-center justify-between gap-3">

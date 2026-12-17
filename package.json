@@ -13,9 +13,27 @@
     "previews:prepare": "node scripts/prepare-preview-capture.mjs",
     "previews:capture": "node scripts/capture-game-previews.mjs",
     "previews:validate": "vitest run tests/game-previews.test.ts",
-    "test:previews": "playwright test --config playwright.previews.config.ts"
+    "test:previews": "playwright test --config playwright.previews.config.ts",
+    "mobile:build": "vite build --config mobile/vite.config.ts",
+    "mobile:dev": "vite --config mobile/vite.config.ts",
+    "mobile:sync": "node scripts/mobile/sync.mjs",
+    "mobile:disc": "node scripts/mobile/sync.mjs disc-golf",
+    "mobile:social": "node scripts/mobile/sync.mjs social-games"
   },
   "dependencies": {
+    "@aparajita/capacitor-secure-storage": "8.0.1",
+    "@capacitor/android": "8.7.1",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/barcode-scanner": "3.1.6",
+    "@capacitor/browser": "8.0.5",
+    "@capacitor/core": "8.7.1",
+    "@capacitor/haptics": "8.0.2",
+    "@capacitor/ios": "8.7.1",
+    "@capacitor/keyboard": "8.0.6",
+    "@capacitor/network": "8.0.1",
+    "@capacitor/share": "8.0.3",
+    "@capacitor/splash-screen": "8.0.2",
+    "@capacitor/status-bar": "8.0.4",
     "@supabase/supabase-js": "^2.110.7",
     "@types/pg": "^8.20.0",
     "next": "^16.1.7",
@@ -27,11 +45,13 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.12.1",
+    "@capacitor/cli": "8.7.1",
     "@playwright/test": "^1.61.1",
     "@types/node": "^20",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "6.3.1",
     "autoprefixer": "^10.4.23",
     "eslint": "^9",
     "eslint-config-next": "^16.1.7",
@@ -41,6 +61,7 @@
     "supabase": "2.109.1",
     "tailwindcss": "^3.4.17",
     "typescript": "^5",
+    "vite": "8.4.4",
     "vitest": "^4.1.10"
   }
 }

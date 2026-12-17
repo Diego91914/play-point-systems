@@ -51,6 +51,24 @@ function signInRedirect(request: NextRequest) { const target=request.nextUrl.clo
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  // Native clients cannot rely on cross-site WebView cookies. Only accept a
+  // verified signed game session on the explicitly supported API families.
+  let forwardedHeaders: Headers | undefined;
+  const nativeToken = request.headers.get("x-pa-native-session");
+  if (nativeToken) {
+    const allowed = /^\/api\/games\/(on-my-list|thats-your-story|sounds-wrong|clear-the-stack|social-room-control)(?:\/|$)/.test(pathname);
+    if (!allowed || !(await verifyGamesSessionToken(nativeToken))) {
+      return NextResponse.json({ error: "Invalid native session." }, { status: 401 });
+    }
+    forwardedHeaders = new Headers(request.headers);
+    const cookies = (forwardedHeaders.get("cookie") ?? "").split(";")
+      .map(value => value.trim()).filter(value => value && !value.startsWith(GAMES_SESSION_COOKIE + "="));
+    cookies.push(GAMES_SESSION_COOKIE + "=" + nativeToken);
+    forwardedHeaders.set("cookie", cookies.join("; "));
+    forwardedHeaders.delete("x-pa-native-session");
+    // Evaluate the same access checks below using the verified token.
+  }
+  const pass = () => NextResponse.next(forwardedHeaders ? { request: { headers: forwardedHeaders } } : undefined);
 
   // One codebase, two front doors. The company domain keeps the corporate homepage,
   // while PlayAmplified.com gets the consumer game destination. Keep the root rewrite
@@ -69,7 +87,16 @@ export async function proxy(request: NextRequest) {
       return response;
     }
 
-    return NextResponse.next();
+    return pass();
+  }
+
+  // The deletion route independently verifies the Supabase bearer token.
+  // Native clients do not have the web game cookie.
+  if (pathname === "/api/games/account/delete" && request.method === "DELETE" &&
+      /^Bearer\s+[^\s]+$/i.test(request.headers.get("authorization") ?? "")) {
+    const response = pass();
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
   }
 
   const hasRoomCode = Boolean(request.nextUrl.searchParams.get("code"));
@@ -80,14 +107,14 @@ export async function proxy(request: NextRequest) {
   const triviaVenueGuestJoin = pathname.startsWith(TRIVIA_VENUE_JOIN_PREFIX) && /^\/games\/trivia\/venue\/[^/]+\/join$/.test(pathname);
 
   if (pathname === "/games/sign-in" || pathname.startsWith("/games/sign-in/") || pathname === ACCOUNT_SESSION_PATH || pathname === BUILDER_SESSION_PATH || pathname === SHOT_CADDY_HANDOFF_PATH || pathname === SHOT_CADDY_ACCESS_PATH || pathname === SOCIAL_ROOM_CONTROL_PATH || pathname.endsWith("/opengraph-image") || guestJoinPage || guestRoomApi || clearStackGuestJoin || triviaGuestJoin || triviaVenueGuestJoin) {
-    const response=NextResponse.next();response.headers.set("Cache-Control","private, no-store");return response;
+    const response=pass();response.headers.set("Cache-Control","private, no-store");return response;
   }
 
-  const token=request.cookies.get(GAMES_SESSION_COOKIE)?.value; const claims=await verifyGamesSessionToken(token);
+  const token=nativeToken ?? request.cookies.get(GAMES_SESSION_COOKIE)?.value; const claims=await verifyGamesSessionToken(token);
   if(!claims){if(isApiRequest(pathname))return NextResponse.json({error:"Play Point account sign-in is required."},{status:401,headers:{"Cache-Control":"private, no-store"}});return signInRedirect(request)}
   const gameSku=requiredGameSku(pathname);
   if(gameSku&&!gamesSessionOwns(claims,gameSku)){if(isApiRequest(pathname))return NextResponse.json({error:"This game is not owned by the signed-in account."},{status:403,headers:{"Cache-Control":"private, no-store"}});const target=request.nextUrl.clone();target.pathname="/games";target.search="";target.searchParams.set("locked",gameSku);return NextResponse.redirect(target)}
-  const response=NextResponse.next();response.headers.set("Cache-Control","private, no-store");return response;
+  const response=pass();response.headers.set("Cache-Control","private, no-store");return response;
 }
 
 export const config={matcher:["/","/games","/games/:path*","/api/games/:path*","/api/trivia/:path*"]};

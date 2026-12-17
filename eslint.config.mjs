@@ -10,5 +10,7 @@ export default defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "mobile/dist/**",
+    "mobile/native/**/public/**",
   ]),
 ]);

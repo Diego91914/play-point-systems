@@ -1,4 +1,5 @@
 "use client";
+import { platformFetch, gameInviteOrigin } from "@/lib/play-point-core/platform-fetch";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RoomJoinPanel } from "@/app/games/_components/RoomJoinPanel";
 import type { StoryView } from "@/lib/play-point-core/thats-your-story-engine";
@@ -35,7 +36,7 @@ export function ThatsYourStoryClient() {
         .get("code")
         ?.trim()
         .toUpperCase() ?? "";
-    setOrigin(window.location.origin);
+    setOrigin(gameInviteOrigin());
     setCode(invite);
     try {
       const s = JSON.parse(
@@ -68,7 +69,7 @@ export function ThatsYourStoryClient() {
     if (!session || busyRef.current) return;
     const seq = ++sequence.current;
     try {
-      const r = await fetch(API + "/" + session.code, {
+      const r = await platformFetch(API + "/" + session.code, {
         cache: "no-store",
         headers: {
           "x-room-player": session.playerId,
@@ -123,7 +124,7 @@ export function ThatsYourStoryClient() {
           } catch {}
         }
       }
-      const r = await fetch(API, {
+      const r = await platformFetch(API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ intent, code, name, joinToken }),
@@ -160,7 +161,7 @@ export function ThatsYourStoryClient() {
     setError("");
     const seq = ++sequence.current;
     try {
-      const r = await fetch(API + "/" + session.code, {
+      const r = await platformFetch(API + "/" + session.code, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
