@@ -54,7 +54,8 @@ describe("Play Amplified navigation roles", () => {
   });
 
   it("offers every catalog format through its own hosting mode", () => {
-    expect(host).toContain("MASTER_GAME_CATALOG.filter((game) => game.lane === lane.id)");
+    expect(host).toContain("MASTER_GAME_CATALOG.filter((game) => game.lane === lane.id && released.has(game.id))");
+    expect(host).toContain("await webReleasedIds(await headers())");
     expect(host).toContain('data-host-game={game.id}');
     expect(host).toContain('data-hosting-mode={getGameHostingMode(game.id)}');
     expect(host).toContain("game.launchHref");

@@ -5,6 +5,9 @@ import {
   verifyGamesSessionToken,
 } from "@/lib/play-point-core/games-session";
 
+import { gameIdForWebPath, parseReleaseContext, shotGameFromRound } from "@/lib/play-point-core/release-policy";
+import { canContinueGame, getShotRound, isGameReleased, WEB_RELEASE } from "@/lib/play-point-core/release-server";
+
 const ACCOUNT_SESSION_PATH = "/api/games/account/session";
 const BUILDER_SESSION_PATH = "/api/games/account/builder-session";
 const SHOT_CADDY_ACCESS_PATH = "/api/games/account/shot-caddy-access";
@@ -51,6 +54,38 @@ function signInRedirect(request: NextRequest) { const target=request.nextUrl.clo
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const nativeSurface = request.headers.get("x-pa-release-surface");
+  const context = nativeSurface ? parseReleaseContext(request.headers) : WEB_RELEASE;
+  let releaseGame = gameIdForWebPath(pathname + request.nextUrl.search);
+  if (pathname === SOCIAL_ROOM_CONTROL_PATH) {
+    const body = await request.clone().json().catch(() => ({}));
+    releaseGame = typeof body.game === "string" ? body.game : null;
+    if (releaseGame === "holdem") releaseGame = "phone-holdem";
+    if (releaseGame === "mystery") releaseGame = "last-call";
+  }
+  const shotApi = pathname.startsWith("/shot-caddy/api/") ? pathname.slice("/shot-caddy".length) : pathname;
+  let existingRound: Record<string, unknown> | null = null;
+  if (shotApi === "/api/sessions/create") {
+    const body = await request.clone().json().catch(() => ({}));
+    releaseGame = shotGameFromRound(body.roundState);
+    if (!releaseGame) return NextResponse.json({ error: "Unknown game mode." }, { status: 403 });
+  } else {
+    const code = /^\/api\/sessions\/([A-Z0-9]{6})(?:\/|$)/i.exec(shotApi)?.[1];
+    if (code) {
+      existingRound = await getShotRound(code, request.headers);
+      releaseGame = shotGameFromRound(existingRound);
+      if (!releaseGame) return NextResponse.json({ error: "Session unavailable." }, { status: 503 });
+    }
+  }
+  if (releaseGame) {
+    if (!context || (!(await isGameReleased(releaseGame, context, request)) &&
+        !(await canContinueGame(releaseGame, context, existingRound)))) {
+      if (pathname.startsWith("/api/") || shotApi.startsWith("/api/")) return NextResponse.json({ error: "Game unavailable." }, { status: 403, headers: { "Cache-Control": "private, no-store" } });
+      return new NextResponse("Game unavailable.", { status: 403, headers: { "Cache-Control": "private, no-store" } });
+    }
+  } else if ((shotApi === "/api/sessions/create" || /^\/api\/sessions\/[A-Z0-9]{6}(?:\/|$)/i.test(shotApi)) && nativeSurface) {
+    return NextResponse.json({ error: "Game unavailable." }, { status: 403 });
+  }
   // Native clients cannot rely on cross-site WebView cookies. Only accept a
   // verified signed game session on the explicitly supported API families.
   let forwardedHeaders: Headers | undefined;
@@ -117,4 +152,4 @@ export async function proxy(request: NextRequest) {
   const response=pass();response.headers.set("Cache-Control","private, no-store");return response;
 }
 
-export const config={matcher:["/","/games","/games/:path*","/api/games/:path*","/api/trivia/:path*"]};
+export const config={matcher:["/","/games","/games/:path*","/api/games/:path*","/api/trivia/:path*","/shot-caddy/:path*","/api/sessions/:path*","/play-amplified/games/:path*"]};

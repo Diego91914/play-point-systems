@@ -1,3 +1,4 @@
+import { mobileClientSupports } from "@/lib/play-point-core/release-policy";
 import { MASTER_GAME_CATALOG, type MasterGameEntry } from "@/lib/play-point-core/master-game-catalog";
 
 export type MobileTarget = "disc-golf" | "social-games";
@@ -14,5 +15,6 @@ export function mobileGames(target: MobileTarget): Array<MasterGameEntry & { bun
     .filter(game => target === "disc-golf"
       ? game.lane === "course" || game.lane === "backyard" || game.id === "quest-disc-golf"
       : game.lane === "social" || game.lane === "trivia" || game.id === "quest-digital")
+    .filter(game => mobileClientSupports(game.id, target))
     .map(game => ({ ...game, bundled: bundled.has(game.id) }));
 }

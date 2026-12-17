@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
+import { knownReleaseGame, mobileClientSupports, gameIdForShotPath } from "@/lib/play-point-core/release-policy";
 import { platformFetch, shotClientFetch } from "@/lib/play-point-core/platform-fetch";
 
 type Config = { url: string; anonKey: string; joinBaseUrl: string };
@@ -30,6 +31,20 @@ export function ShotClient({ route, onRoute, onExit }: {
     let active = true;
     async function connect() {
       try {
+        const initialUrl = new URL(initial.current, "https://local.invalid");
+        let gameId = initialUrl.searchParams.get("paGame") ?? gameIdForShotPath(initial.current);
+        const join = /^\/join\/([A-Z0-9]{6})$/i.exec(initialUrl.pathname);
+        if (join) {
+          const resolved = await platformFetch("/api/mobile/shot/resolve/" + join[1], { cache: "no-store" });
+          if (!resolved.ok) throw new Error("This game is unavailable.");
+          gameId = (await resolved.json()).gameId;
+        }
+        if (!gameId) gameId = localStorage.getItem("pa-shot-active-game");
+        if (!gameId || !knownReleaseGame(gameId) || !mobileClientSupports(gameId, "disc-golf")) throw new Error("This game is unavailable.");
+        const releases = await platformFetch("/api/mobile/releases", { cache: "no-store" });
+        const allowed = await releases.json();
+        if (!releases.ok || !allowed.games?.includes(gameId)) throw new Error("This game is unavailable.");
+        const selectedGame = gameId;
         const response = await platformFetch("/api/mobile-client/config", { cache: "no-store" });
         if (!response.ok) throw new Error("Shot Caddy connection is unavailable.");
         const config = await response.json();
@@ -39,7 +54,8 @@ export function ShotClient({ route, onRoute, onExit }: {
         let snapshot: Snapshot | undefined;
         try { snapshot = raw ? JSON.parse(raw) : undefined; } catch {}
         if (!active) return;
-        window.__PA_SHOT_BRIDGE__ = { initialPath: initial.current, config, fetch: shotClientFetch,
+        localStorage.setItem("pa-shot-active-game", selectedGame);
+        window.__PA_SHOT_BRIDGE__ = { initialPath: initial.current, config, fetch: (input, init) => shotClientFetch(selectedGame, input, init),
           snapshot: snapshot?.path === initial.current ? snapshot : undefined,
           save: value => { void storage.set(JSON.stringify(value)).catch(() => {}); } };
         setReady(true);

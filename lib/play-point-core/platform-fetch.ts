@@ -3,6 +3,15 @@
 let mobileOrigin: string | undefined;
 let gameSession: string | undefined;
 let useDevelopmentProxy = false;
+let releaseHeaders: Record<string, string> = {};
+export function configureReleaseTransport(surface: string, channel: string, version: string) {
+  releaseHeaders = { "x-pa-release-surface": surface, "x-pa-release-channel": channel, "x-pa-app-version": version };
+}
+export function mobileReleaseHeaders() {
+  const headers = new Headers(releaseHeaders);
+  if (gameSession) headers.set("x-pa-native-session", gameSession);
+  return headers;
+}
 
 export function configureMobileTransport(origin: string, developmentProxy = false) {
   const url = new URL(origin);
@@ -26,6 +35,10 @@ export function platformFetch(input: RequestInfo | URL, init?: RequestInit): Pro
     return fetch(input, init);
   }
   const headers = new Headers(init?.headers);
+  for (const [key, value] of Object.entries(releaseHeaders)) headers.set(key, value);
+  if (input === "/api/mobile/releases" || input.startsWith("/api/mobile/shot/")) {
+    if (gameSession) headers.set("x-pa-native-session", gameSession);
+  }
   if (gameSession && /^\/api\/games\/(on-my-list|thats-your-story|sounds-wrong|clear-the-stack|social-room-control)(?:[/?]|$)/.test(input)) {
     headers.set("x-pa-native-session", gameSession);
   }
@@ -54,14 +67,12 @@ export async function shareGameInvite(url: string) {
   }
 }
 
-export function shotClientFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+export function shotClientFetch(gameId: string, input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   if (typeof input !== "string" || !input.startsWith("/api/") || input.startsWith("//")) {
     return Promise.reject(new Error("Invalid Shot Caddy API path"));
   }
   if (/^\/api\/checkout(?:[/?]|$)/.test(input)) {
     return Promise.resolve(Response.json({ error: "Purchases are unavailable in this mobile preview." }, { status: 403 }));
   }
-  const headers = new Headers(init?.headers);
-  if (gameSession) headers.set("x-pa-native-session", gameSession);
-  return platformFetch(input, { ...init, headers });
+  return platformFetch("/api/mobile/shot/" + encodeURIComponent(gameId) + input.slice("/api".length), init);
 }

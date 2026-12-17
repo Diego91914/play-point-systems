@@ -7,8 +7,16 @@ on:
         required: true
         type: choice
         options: [disc-golf, social-games]
+      channel:
+        description: Build channel for unsigned checks
+        required: true
+        default: development
+        type: choice
+        options: [development, beta, production]
 permissions:
   contents: read
+env:
+  PA_RELEASE_CHANNEL: ${{ inputs.channel }}
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -31,7 +39,7 @@ jobs:
         working-directory: mobile/native/${{ inputs.target }}/android
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.target }}-android-debug
+          name: ${{ inputs.target }}-${{ inputs.channel }}-android-debug
           path: mobile/native/${{ inputs.target }}/android/app/build/outputs/apk/debug/*.apk
           retention-days: 7
   ios:

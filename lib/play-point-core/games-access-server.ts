@@ -9,7 +9,7 @@ import {
 } from "@/lib/play-point-core/games-session";
 import { getSupabaseServerClient } from "@/lib/play-point-core/quick-score-supabase";
 
-function isPlayPointFounder(user: User): boolean {
+export function isPlayPointFounder(user: User): boolean {
   const appMetadata = user.app_metadata ?? {};
   return (
     appMetadata.play_point_founder === true ||

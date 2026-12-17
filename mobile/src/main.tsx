@@ -85,6 +85,8 @@ function Account({ close, signedIn, update }: { close: () => void; signedIn: boo
 function AppRoot() {
   const [route, setRoute] = useState(window.location.pathname + window.location.search);
   const [ready, setReady] = useState(false);
+  const [released, setReleased] = useState<Set<string>>(new Set());
+  const [releaseReady, setReleaseReady] = useState(false);
   const [signedIn, setSignedIn] = useState(false);
   const [account, setAccount] = useState(false);
   const [online, setOnline] = useState(true);
@@ -98,6 +100,22 @@ function AppRoot() {
   const inGame = availablePaths.has(path) || inShot;
   const current = games.find(g => g.launchHref.split("?")[0] === path && g.bundled);
 
+  async function refreshReleases() {
+    try {
+      const response = await platformFetch("/api/mobile/releases", { cache: "no-store" });
+      const body = await response.json();
+      setReleased(new Set(response.ok && Array.isArray(body.games) ? body.games : []));
+    } catch { setReleased(new Set()); }
+    finally { setReleaseReady(true); }
+  }
+  useEffect(() => {
+    if (ready) void refreshReleases();
+    if (!ready) return;
+    const refresh = () => { void refreshReleases(); };
+    const timer = window.setInterval(refresh, 30000);
+    window.addEventListener("focus", refresh);
+    return () => { clearInterval(timer); window.removeEventListener("focus", refresh); };
+  }, [ready, signedIn]);
   useEffect(() => {
     let alive = true;
     let dispose: (() => Promise<unknown>) | undefined;
@@ -108,6 +126,7 @@ function AppRoot() {
       }
     };
     const resume = () => {
+      void refreshReleases();
       window.dispatchEvent(new Event("focus"));
       if (native && (availablePaths.has(window.location.pathname) || isShotRoute(window.location.pathname))) setLocked(true);
       void restoreAccount().then(ok => { if (alive) setSignedIn(ok); });
@@ -172,6 +191,7 @@ function AppRoot() {
       if (replace) { window.history.replaceState(null, "", next); window.dispatchEvent(new PopStateEvent("popstate")); }
       else go(next);
     }} />;
+  else if (current && !released.has(current.id)) content = <p className="p-5">Game unavailable. Check your connection or release access.</p>;
   else if (current?.id === "clear-the-stack") content = <ClearTheStackClient recordsEnabled={signedIn} />;
   else if (current?.id === "on-my-list") content = <RoomInviteSessionGuard storageKey="pps-on-my-list-session" roomApiBase="/api/games/on-my-list"><OnMyListClient /></RoomInviteSessionGuard>;
   else if (current?.id === "thats-your-story") content = <RoomInviteSessionGuard credentialsInHeaders storageKey="pps-thats-your-story-session" roomApiBase="/api/games/thats-your-story"><ThatsYourStoryClient /></RoomInviteSessionGuard>;
@@ -186,12 +206,14 @@ function AppRoot() {
         else setScanMessage("This code does not open a game in this app. You can still join on the web.");
       } catch { setScanMessage("Camera scan was cancelled or unavailable. Enter the room code in the game instead."); }
     }}>Scan room QR code</button>}
+    {!releaseReady && <p role="status">Checking game releases…</p>}
+    {releaseReady && released.size === 0 && <p role="status">Release service unavailable or no games released. Reconnect to retry.</p>}
     {scanMessage && <p role="status">{scanMessage}</p>}
-    {target === "disc-golf" && <div className="grid gap-3 sm:grid-cols-2">{shotUtilities.map(tool => <article key={tool.id} className="space-y-2 rounded-2xl border border-white/15 bg-white/5 p-4">
+    {target === "disc-golf" && <div className="grid gap-3 sm:grid-cols-2">{shotUtilities.filter(tool => released.has(tool.id)).map(tool => <article key={tool.id} className="space-y-2 rounded-2xl border border-white/15 bg-white/5 p-4">
       <h2 className="text-xl font-black">{tool.title}</h2><p className="text-sm text-white/70">{tool.description}</p>
-      <button className={button} onClick={() => go("/shot" + tool.path)}>Play</button>
+      <button className={button} onClick={() => go("/shot" + tool.path + "?paGame=" + tool.id)}>Play</button>
     </article>)}</div>}
-    <div className="grid gap-3 sm:grid-cols-2">{games.map(game => <article key={game.id} className="space-y-2 rounded-2xl border border-white/15 bg-white/5 p-4">
+    <div className="grid gap-3 sm:grid-cols-2">{games.filter(game => released.has(game.id)).map(game => <article key={game.id} className="space-y-2 rounded-2xl border border-white/15 bg-white/5 p-4">
       <h2 className="text-xl font-black">{game.title}</h2><p className="text-sm text-white/70">{game.description}</p>
       <button className={button} onClick={() => {
         void tapFeedback();

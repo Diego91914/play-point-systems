@@ -5,10 +5,16 @@ import { StatusBar, Style } from "@capacitor/status-bar";
 import { Browser } from "@capacitor/browser";
 import { Share } from "@capacitor/share";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
-import { configureMobileTransport, platformFetch, setMobileGameSession } from "@/lib/play-point-core/platform-fetch";
+import { configureMobileTransport, configureReleaseTransport, platformFetch, setMobileGameSession } from "@/lib/play-point-core/platform-fetch";
 import { configurePlayPointAuthStorage, getPlayPointBrowserSupabaseClient } from "@/lib/play-point-core/play-point-browser-supabase";
 
 declare const __PA_API_ORIGIN__: string;
+declare const __PA_RELEASE_CHANNEL__: string;
+declare const __PA_APP_VERSION__: string;
+declare const __PA_TARGET__: string;
+const __PA_TARGET_VALUE__ = __PA_TARGET__;
+export const releaseChannel = __PA_RELEASE_CHANNEL__;
+export const appVersion = __PA_APP_VERSION__;
 export const native = Capacitor.isNativePlatform();
 export const apiOrigin = __PA_API_ORIGIN__;
 export const gamePaths = ["/games/clear-the-stack", "/games/on-my-list", "/games/thats-your-story", "/games/sounds-wrong"];
@@ -65,6 +71,7 @@ export async function restoreAccount() {
 
 export async function initializeMobile(onResume: () => void, onPause: () => void, onNetwork: (online: boolean) => void) {
   configureMobileTransport(apiOrigin, !native);
+  configureReleaseTransport(__PA_TARGET_VALUE__, releaseChannel, appVersion);
   if (native) {
     const { SecureStorage } = await import("@aparajita/capacitor-secure-storage");
     configurePlayPointAuthStorage(SecureStorage);
