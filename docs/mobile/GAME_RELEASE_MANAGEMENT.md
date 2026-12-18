@@ -39,3 +39,9 @@ References
 3. Coordinate deployment of both repositories. For previews set SHOT_CADDY_PREVIEW_ORIGIN on Play Amplified and PA_RELEASE_AUTHORITY_ORIGIN on Shot Caddy to their respective trusted Vercel preview origins. Production defaults point to the established domains. Do not deploy one side independently.
 4. Verify founder sign-in, guest joining, each surface status, direct zone URLs, version gating, audit history and existing session behavior in staging. Test native devices with signed beta builds before submission.
 5. Only after founder approval, create signed store builds and submit manually. No service purchase or production deployment is part of this implementation.
+
+## Protected Preview connections
+
+Keep Vercel Authentication enabled on both projects. Create a separate automation bypass credential on each target project. Store Shot Caddy's credential as `SHOT_CADDY_PREVIEW_BYPASS_SECRET` on the Play Amplified PR's Preview branch, and Play Amplified's credential as `PA_PREVIEW_BYPASS_SECRET` on the Shot Caddy PR's Preview branch. Do not reuse `PA_SHOT_RELEASE_GATEWAY_SECRET`.
+
+The server attaches `x-vercel-protection-bypass` only when `VERCEL_ENV=preview` and the configured companion origin matches the expected project's Vercel hostname. Credentials never belong in public variables, browser URLs, mobile assets, or response headers. Server fetches reject redirects. Redeploy both previews after configuring credentials and use their stable branch URLs. Vercel protection remains enabled for visitors, and application authorization still controls founder access and guest participation. Guests testing a protected preview also need Vercel access; a game invitation alone does not bypass Vercel Authentication.

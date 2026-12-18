@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { parseReleaseContext, shotGameFromRound } from "@/lib/play-point-core/release-policy";
 import { canContinueGame, getShotRound, isGameReleased, shotZoneOrigin } from "@/lib/play-point-core/release-server";
 import { signShotRelease } from "@/lib/play-point-core/shot-release-signature";
+import { shotServerHeaders } from "@/lib/play-point-core/preview-connection";
 
 const allowed = new Set(["auth","account","courses","sessions","entitlements","private-access","classic","csp","tools","trial","health"]);
 const headers = { "Cache-Control": "private, no-store" };
@@ -14,7 +15,7 @@ async function handle(request: Request, params: Promise<{gameId:string;path:stri
       (path[0] === "account" && (request.method !== "GET" || path.join("/") !== "account/history")) ||
       (path[0] === "sessions" && (!path[1] || (path[1] !== "create" && !/^[A-Z0-9]{6}$/i.test(path[1])))))
     return NextResponse.json({ error: "Unsupported game API." }, { status: 403, headers });
-  const incoming = new Headers();
+  const incoming = shotServerHeaders();
   for (const key of ["authorization","content-type","x-sc-device-credential","x-pa-native-session"]) {
     const value = request.headers.get(key); if (value) incoming.set(key, value);
   }

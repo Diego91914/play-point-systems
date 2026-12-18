@@ -1,4 +1,5 @@
 import "server-only";
+import { shotPreviewOrigin, shotServerHeaders } from "./preview-connection";
 import { getSupabaseServerClient } from "./quick-score-supabase";
 import { isPlayPointFounder, requireGamesSupabaseUser } from "./games-access-server";
 import { GAMES_SESSION_COOKIE, verifyGamesSessionToken } from "./games-session";
@@ -51,13 +52,12 @@ export async function isGameReleased(gameId: string, context: ReleaseContext, re
 }
 export const WEB_RELEASE: ReleaseContext = { surface: "web", channel: "production", version: "1.0.0" };
 export function shotZoneOrigin() {
-  const preview = process.env.VERCEL_ENV === "preview" ? process.env.SHOT_CADDY_PREVIEW_ORIGIN : undefined;
-  return preview && /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(preview) ? preview : "https://shot-caddy-web.vercel.app";
+  return shotPreviewOrigin() ?? "https://shot-caddy-web.vercel.app";
 }
 export async function getShotRound(code: string, headers?: Headers): Promise<Record<string, unknown> | null> {
   if (!/^[A-Z0-9]{6}$/i.test(code)) return null;
   try {
-    const h = new Headers();
+    const h = shotServerHeaders();
     for (const key of ["authorization", "x-sc-device-credential", "x-pa-native-session"]) {
       const value = headers?.get(key); if (value) h.set(key, value);
     }

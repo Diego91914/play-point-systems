@@ -7,6 +7,8 @@ import {
 
 import { gameIdForWebPath, parseReleaseContext, shotGameFromRound } from "@/lib/play-point-core/release-policy";
 import { canContinueGame, getShotRound, isGameReleased, WEB_RELEASE } from "@/lib/play-point-core/release-server";
+import { shotServerHeaders } from "@/lib/play-point-core/preview-connection";
+import { isShotZoneProxyPath } from "@/lib/play-point-core/shot-zone-paths";
 
 const ACCOUNT_SESSION_PATH = "/api/games/account/session";
 const BUILDER_SESSION_PATH = "/api/games/account/builder-session";
@@ -88,6 +90,12 @@ export async function proxy(request: NextRequest) {
   }
   // Native clients cannot rely on cross-site WebView cookies. Only accept a
   // verified signed game session on the explicitly supported API families.
+  if (pathname.startsWith("/api/") && !isShotZoneProxyPath(pathname) &&
+      !pathname.startsWith("/api/games/") && !pathname.startsWith("/api/trivia/")) {
+    const headers = new Headers(request.headers);
+    headers.delete("x-vercel-protection-bypass");
+    return NextResponse.next({ request: { headers } });
+  }
   let forwardedHeaders: Headers | undefined;
   const nativeToken = request.headers.get("x-pa-native-session");
   if (nativeToken) {
@@ -103,7 +111,19 @@ export async function proxy(request: NextRequest) {
     forwardedHeaders.delete("x-pa-native-session");
     // Evaluate the same access checks below using the verified token.
   }
-  const pass = () => NextResponse.next(forwardedHeaders ? { request: { headers: forwardedHeaders } } : undefined);
+  const shotProxy = isShotZoneProxyPath(pathname);
+  const outgoingHeaders = shotProxy
+    ? shotServerHeaders(forwardedHeaders ?? request.headers)
+    : new Headers(forwardedHeaders ?? request.headers);
+  if (!shotProxy) outgoingHeaders.delete("x-vercel-protection-bypass");
+  const pass = () => NextResponse.next({ request: { headers: outgoingHeaders } });
+
+  // Zone routes keep Shot Caddy's own authorization; unrelated APIs keep their
+  // existing handlers. Only game APIs use the account checks below.
+  if (shotProxy || (pathname.startsWith("/api/") &&
+      !pathname.startsWith("/api/games/") && !pathname.startsWith("/api/trivia/"))) {
+    return pass();
+  }
 
   // One codebase, two front doors. The company domain keeps the corporate homepage,
   // while PlayAmplified.com gets the consumer game destination. Keep the root rewrite
@@ -152,4 +172,4 @@ export async function proxy(request: NextRequest) {
   const response=pass();response.headers.set("Cache-Control","private, no-store");return response;
 }
 
-export const config={matcher:["/","/games","/games/:path*","/api/games/:path*","/api/trivia/:path*","/shot-caddy/:path*","/api/sessions/:path*","/play-amplified/games/:path*"]};
+export const config={matcher:["/","/games","/games/:path*","/api/:path*","/shot-caddy/:path*","/play-amplified/games/:path*"]};
