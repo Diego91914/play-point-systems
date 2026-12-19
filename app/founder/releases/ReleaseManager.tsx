@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { getPlayPointBrowserSupabaseClient } from "@/lib/play-point-core/play-point-browser-supabase";
 import { RELEASE_SURFACES, RELEASE_STATUSES, mobileClientSupports, type GameRelease, type ReleaseStatus } from "@/lib/play-point-core/release-policy";
 
@@ -10,8 +11,6 @@ export function ReleaseManager({ authorized }: { authorized: boolean }) {
   const [audit, setAudit] = useState<Array<{revision:number;actor_id:string;changed_at:string}>>([]);
   const [testers, setTesters] = useState("");
   const [message, setMessage] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   async function headers() {
     const { data } = await getPlayPointBrowserSupabaseClient().auth.getSession();
@@ -27,20 +26,6 @@ export function ReleaseManager({ authorized }: { authorized: boolean }) {
   }
   useEffect(() => { if (authorized) void load().catch(e => setMessage(e.message)); }, [authorized]);
   useEffect(() => { if (authorized && policies.length) { setDraft(null); void load(selected).catch(e => setMessage(e.message)); } }, [selected, authorized, policies.length]);
-  async function signIn() {
-    setBusy(true); setMessage("");
-    try {
-      const client = getPlayPointBrowserSupabaseClient();
-      const { error } = await client.auth.signInWithPassword({ email, password });
-      if (error) throw error;
-      const r = await fetch("/api/games/account/session", { method: "POST", headers: await headers() });
-      if (!r.ok) throw new Error("Unable to verify founder access.");
-      const j = await r.json();
-      if (!j.account?.founder) throw new Error("Founder access required.");
-      location.reload();
-    } catch (e) { setMessage(e instanceof Error ? e.message : "Sign-in failed."); }
-    finally { setBusy(false); }
-  }
   async function save() {
     if (!draft) return;
     setBusy(true); setMessage("");
@@ -52,12 +37,11 @@ export function ReleaseManager({ authorized }: { authorized: boolean }) {
     } catch (e) { setMessage(e instanceof Error ? e.message : "Save failed."); }
     finally { setBusy(false); }
   }
-  if (!authorized) return <form className="space-y-3" onSubmit={e => { e.preventDefault(); void signIn(); }}>
-    <p>Founder sign-in required.</p>
-    <input className="block rounded p-2 text-black" type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="Email" />
-    <input className="block rounded p-2 text-black" type="password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="Password" />
-    <button className="rounded bg-cyan-300 p-3 text-black" disabled={busy}>Sign in</button><p role="status">{message}</p>
-  </form>;
+  const accountUrl = "/account?returnTo=" + encodeURIComponent("/founder/releases");
+  if (!authorized) return <div className="space-y-3">
+    <p>Sign in with your Play Amplified founder account using an email link.</p>
+    <Link className="inline-block rounded bg-cyan-300 p-3 text-black" href={accountUrl}>Sign in to Play Amplified</Link>
+  </div>;
   return <section className="space-y-4">
     <p>Changes apply to new requests immediately. Public mobile updates still require an approved build.</p>
     <label>Game <select className="rounded p-2 text-black" value={selected} onChange={e => setSelected(e.target.value)}>
@@ -84,5 +68,6 @@ export function ReleaseManager({ authorized }: { authorized: boolean }) {
       {audit.length ? <ul>{audit.map(a => <li key={a.revision}>Revision {a.revision} · {a.changed_at} · {a.actor_id}</li>)}</ul> : <p>No recorded changes.</p>}
     </div>}
     <p role="status">{message}</p>
+    {message && <Link className="underline" href={accountUrl}>Reconnect your Play Amplified account</Link>}
   </section>;
 }
