@@ -29,6 +29,7 @@ export function getSafeGamesReturnPath(
   if (parsed.origin !== RETURN_PATH_BASE) return fallback;
 
   const pathname = parsed.pathname;
+  if (pathname === "/founder/releases" && !parsed.search && !parsed.hash) return pathname;
   if (isRouteOrChild(pathname, "/games/sign-in")) return fallback;
   if (!ALLOWED_RETURN_ROOTS.some((root) => isRouteOrChild(pathname, root))) return fallback;
 
