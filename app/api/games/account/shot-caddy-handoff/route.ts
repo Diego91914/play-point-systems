@@ -6,9 +6,10 @@ import {
   GAMES_SESSION_TTL_SECONDS,
 } from "@/lib/play-point-core/games-session";
 import { loadActiveGameEntitlements } from "@/lib/play-point-core/games-access-server";
+import { shotPreviewOrigin, shotServerHeaders } from "@/lib/play-point-core/preview-connection";
 
 const SHOT_CADDY_ZONE_ORIGIN =
-  process.env.SHOT_CADDY_ZONE_ORIGIN ?? "https://shot-caddy-web.vercel.app";
+  shotPreviewOrigin() ?? process.env.SHOT_CADDY_ZONE_ORIGIN ?? "https://shot-caddy-web.vercel.app";
 const SHOT_CADDY_REDEEM_URL = `${SHOT_CADDY_ZONE_ORIGIN}/shot-caddy/api/account/play-point-handoff/redeem`;
 
 function noStoreJson(body: unknown, status = 200) {
@@ -28,7 +29,8 @@ export async function POST(request: NextRequest) {
 
     const zoneResponse = await fetch(SHOT_CADDY_REDEEM_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: shotServerHeaders({ "Content-Type": "application/json" }, SHOT_CADDY_ZONE_ORIGIN),
+      redirect: "error",
       body: JSON.stringify({ code }),
       cache: "no-store",
     });

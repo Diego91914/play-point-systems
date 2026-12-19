@@ -1,4 +1,5 @@
 "use client";
+import { platformFetch, gameInviteOrigin } from "@/lib/play-point-core/platform-fetch";
 import { saveBrowserGameSession } from "../_components/browser-session-store";
 import { useCallback,useEffect,useMemo,useRef,useState } from "react";
 import { SocialRoomController } from "@/app/games/_components/SocialRoomController";
@@ -17,7 +18,7 @@ const [recovery,setRecovery]=useState("");
 const [canRecoverHost,setCanRecoverHost]=useState(false);
 const [guestLinkError,setGuestLinkError]=useState("");
 const [guestLink,setGuestLink]=useState<{name:string;url:string}|null>(null);
-const request=useCallback(async(url:string,init?:RequestInit)=>{const r=await fetch(url,{...init,cache:"no-store",headers:{"content-type":"application/json",...(init?.headers||{})}});const j=await r.json();if(!r.ok)throw new Error(j.error||"Something went wrong.");return j},[]);
+const request=useCallback(async(url:string,init?:RequestInit)=>{const r=await platformFetch(url,{...init,cache:"no-store",headers:{"content-type":"application/json",...(init?.headers||{})}});const j=await r.json();if(!r.ok)throw new Error(j.error||"Something went wrong.");return j},[]);
 useEffect(()=>{
   const roomCode=new URLSearchParams(location.search).get("code")?.toUpperCase();
   if(roomCode)setCode(roomCode);
@@ -72,7 +73,7 @@ async function makeGuestLink(player:Player){
       method:"POST",
       body:JSON.stringify({intent:"issue_player_recovery",...session,targetPlayerId:player.id}),
     });
-    const url=new URL("/games/on-my-list",window.location.origin);
+    const url=new URL("/games/on-my-list",gameInviteOrigin());
     url.searchParams.set("code",session.code);
     url.hash=new URLSearchParams({rejoin:j.recovery}).toString();
     setGuestLink({name:player.name,url:url.toString()});
@@ -102,7 +103,7 @@ async function act(action:string,payload:Record<string,unknown>={}){
 useEffect(()=>{if(game?.status==="setup"&&game.me.isSurveyed)setDraft(Array(MAX).fill(""))},[game?.status,game?.round,game?.me.isSurveyed]);
 const filled=draft.filter(v=>v.trim()).length;
 const sorted=useMemo(()=>[...(game?.players??[])].sort((a,b)=>b.score-a.score||a.seat-b.seat),[game?.players]);
-const joinUrl=game&&typeof window!=="undefined"?`${window.location.origin}/games/on-my-list?code=${game.code}`:"";
+const joinUrl=game&&typeof window!=="undefined"?`${gameInviteOrigin()}/games/on-my-list?code=${game.code}`:"";
 const validCode=/^[A-Z2-9]{6}$/.test(code);
 
 function renderGame(){

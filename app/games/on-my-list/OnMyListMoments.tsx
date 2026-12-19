@@ -1,4 +1,5 @@
 "use client";
+import { platformFetch } from "@/lib/play-point-core/platform-fetch";
 
 import { useBrowserGameSession } from "../_components/browser-session-store";
 import { useEffect, useRef, useState } from "react";
@@ -44,7 +45,7 @@ export function OnMyListMoments() {
 
     const refresh = async () => {
       try {
-        const response = await fetch(
+        const response = await platformFetch(
           `/api/games/on-my-list/${session.code}?playerId=${encodeURIComponent(session.playerId)}&token=${encodeURIComponent(session.token)}`,
           { cache: "no-store" },
         );

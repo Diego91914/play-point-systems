@@ -26,7 +26,8 @@ export default async function AccountPage({
     cookieStore.get(GAMES_SESSION_COOKIE)?.value,
   );
 
-  if (claims) {
+  // Reconnect the browser auth session for the founder dashboard even if a game cookie exists.
+  if (claims && destination !== "/founder/releases") {
     redirect(destination);
   }
 

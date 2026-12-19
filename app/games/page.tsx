@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { webReleasedIds } from "@/lib/play-point-core/release-server";
 import { redirect } from "next/navigation";
 import { SiteShell } from "@/app/components/SiteShell";
 import { GameCoverArt } from "@/app/play-amplified/GameCoverArt";
@@ -124,16 +125,17 @@ export default async function GamesPage({
   const claims = await verifyGamesSessionToken(cookieStore.get(GAMES_SESSION_COOKIE)?.value);
   if (!claims) redirect("/games/sign-in?next=%2Fgames");
 
-  const [productLibrary, params] = await Promise.all([
+  const [productLibrary, params, released] = await Promise.all([
     loadGamesLibraryForClaims(claims),
     searchParams,
+    headers().then(webReleasedIds),
   ]);
 
   const founder = claims.role === "founder";
   const fullAccess = isPrivilegedGamesSession(claims);
   const ownedProductSkus = new Set(productLibrary.filter((game) => game.owned).map((game) => game.sku));
 
-  const shelf: LibraryEntry[] = MASTER_GAME_CATALOG.map((game) => {
+  const shelf: LibraryEntry[] = MASTER_GAME_CATALOG.filter(game => released.has(game.id)).map((game) => {
     const productSku = MASTER_TO_PRODUCT_SKU[game.id] ?? null;
     return {
       ...game,
