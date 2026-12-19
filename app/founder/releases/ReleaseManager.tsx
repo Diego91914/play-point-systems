@@ -12,6 +12,8 @@ export function ReleaseManager({ authorized }: { authorized: boolean }) {
   const [testers, setTesters] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   async function headers() {
     const { data } = await getPlayPointBrowserSupabaseClient().auth.getSession();
     if (!data.session) throw new Error("Sign in as the founder to continue.");
@@ -26,6 +28,21 @@ export function ReleaseManager({ authorized }: { authorized: boolean }) {
   }
   useEffect(() => { if (authorized) void load().catch(e => setMessage(e.message)); }, [authorized]);
   useEffect(() => { if (authorized && policies.length) { setDraft(null); void load(selected).catch(e => setMessage(e.message)); } }, [selected, authorized, policies.length]);
+  async function signIn() {
+    setBusy(true); setMessage("");
+    try {
+      const client = getPlayPointBrowserSupabaseClient();
+      const { error } = await client.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+      if (error) throw error;
+      const r = await fetch("/api/games/account/session", { method: "POST", headers: await headers(), cache: "no-store" });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error ?? "Unable to verify your account.");
+      if (!j.account?.founder) throw new Error("Founder access required.");
+      setPassword("");
+      location.reload();
+    } catch (e) { setMessage(e instanceof Error ? e.message : "Sign-in failed."); }
+    finally { setBusy(false); }
+  }
   async function save() {
     if (!draft) return;
     setBusy(true); setMessage("");
@@ -38,10 +55,18 @@ export function ReleaseManager({ authorized }: { authorized: boolean }) {
     finally { setBusy(false); }
   }
   const accountUrl = "/account?returnTo=" + encodeURIComponent("/founder/releases");
-  if (!authorized) return <div className="space-y-3">
-    <p>Sign in with your Play Amplified founder account using an email link.</p>
-    <Link className="inline-block rounded bg-cyan-300 p-3 text-black" href={accountUrl}>Sign in to Play Amplified</Link>
-  </div>;
+  if (!authorized) return <form className="space-y-3" onSubmit={e => { e.preventDefault(); void signIn(); }}>
+    <p>Sign in with your existing Play Amplified founder password. No email link is sent.</p>
+    <label className="block">Email
+      <input className="block rounded p-2 text-black" type="email" autoComplete="username" required value={email} onChange={e => setEmail(e.target.value)} />
+    </label>
+    <label className="block">Password
+      <input className="block rounded p-2 text-black" type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} />
+    </label>
+    <button className="rounded bg-cyan-300 p-3 text-black" disabled={busy}>Sign in</button>
+    <p role="status">{message}</p>
+    <Link className="underline" href={accountUrl}>Use an email link instead</Link>
+  </form>;
   return <section className="space-y-4">
     <p>Changes apply to new requests immediately. Public mobile updates still require an approved build.</p>
     <label>Game <select className="rounded p-2 text-black" value={selected} onChange={e => setSelected(e.target.value)}>
