@@ -1,4 +1,5 @@
 "use client";
+import { platformFetch } from "@/lib/play-point-core/platform-fetch";
 import { useEffect, useState } from "react";
 
 type Entry = { id: number; name: string; score: number; playedAt: string; accountLinked: boolean };
@@ -16,7 +17,7 @@ export function ClearStackArcadeBoard({distance,stackSize,allowAccountViews,refr
  useEffect(()=>{
   let cancelled=false;
   const params=new URLSearchParams({distance:String(distance),stackSize:String(stackSize),scope,period});
-  void fetch("/api/games/clear-the-stack/leaderboard?"+params,{cache:"no-store"})
+  void platformFetch("/api/games/clear-the-stack/leaderboard?"+params,{cache:"no-store"})
    .then(async response=>{const body=await response.json();if(!response.ok)throw Error(body.error||"Leaderboard unavailable");return body;})
    .then(body=>{if(!cancelled){setResult({key:queryKey,entries:body.entries||[],state:"ready"});}})
    .catch(()=>{if(!cancelled)setResult({key:queryKey,entries:[],state:"error"});});

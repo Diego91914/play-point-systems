@@ -2,6 +2,9 @@ import Link from "next/link";
 import { SiteShell } from "@/app/components/SiteShell";
 import { MASTER_GAME_CATALOG, type MasterGameLane } from "@/lib/play-point-core/master-game-catalog";
 import { getGameHostingMode } from "@/lib/play-point-core/game-hosting";
+import { headers } from "next/headers";
+import { webReleasedIds } from "@/lib/play-point-core/release-server";
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Host a Game | Play Amplified",
@@ -23,10 +26,11 @@ function displayHostGameTitle(game: (typeof MASTER_GAME_CATALOG)[number]) {
   return `${game.parentTitle} · ${game.title}`;
 }
 
-export default function HostGamePage() {
+export default async function HostGamePage() {
+  const released = await webReleasedIds(await headers());
   const categories = HOST_LANES.map((lane) => ({
     ...lane,
-    games: MASTER_GAME_CATALOG.filter((game) => game.lane === lane.id),
+    games: MASTER_GAME_CATALOG.filter((game) => game.lane === lane.id && released.has(game.id)),
   })).filter((lane) => lane.games.length > 0);
 
   return (

@@ -1,0 +1,60 @@
+name: Mobile build checks
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Application target
+        required: true
+        type: choice
+        options: [disc-golf, social-games]
+      channel:
+        description: Build channel for unsigned checks
+        required: true
+        default: development
+        type: choice
+        options: [development, beta, production]
+permissions:
+  contents: read
+env:
+  PA_RELEASE_CHANNEL: ${{ inputs.channel }}
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - run: npm ci
+      - run: npm run mobile:sync -- ${{ inputs.target }}
+      - run: ./gradlew assembleDebug
+        working-directory: mobile/native/${{ inputs.target }}/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.target }}-${{ inputs.channel }}-android-debug
+          path: mobile/native/${{ inputs.target }}/android/app/build/outputs/apk/debug/*.apk
+          retention-days: 7
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run mobile:sync -- ${{ inputs.target }}
+      - name: Compile simulator without signing
+        run: >-
+          xcodebuild -project mobile/native/${{ inputs.target }}/ios/App/App.xcodeproj
+          -scheme App -sdk iphonesimulator -configuration Debug
+          -derivedDataPath "$RUNNER_TEMP/DerivedData" CODE_SIGNING_ALLOWED=NO build

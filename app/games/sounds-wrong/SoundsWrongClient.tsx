@@ -1,4 +1,5 @@
 "use client";
+import { platformFetch, gameInviteOrigin } from "@/lib/play-point-core/platform-fetch";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { RoomJoinPanel } from "../_components/RoomJoinPanel";
@@ -18,7 +19,7 @@ const panel = "min-w-0 space-y-3 rounded-3xl border border-white/15 bg-white/5 p
 const codePattern = /^[A-Z2-9]{6}$/;
 
 async function request(path: string, body?: object, session?: Session) {
-  const response = await fetch(path, {
+  const response = await platformFetch(path, {
     cache: "no-store", method: body ? "POST" : "GET",
     headers: body ? { "Content-Type": "application/json" } : session ? {
       "x-room-player": session.playerId, authorization: `Bearer ${session.token}`,
@@ -120,7 +121,7 @@ export function SoundsWrongClient() {
     setGame(previous => previous?.code === next.code && previous.version > next.version ? previous : next);
   }, []);
   useEffect(() => {
-    const update = () => setOrigin(window.location.origin);
+    const update = () => setOrigin(gameInviteOrigin());
     const id = window.setTimeout(update, 0);
     return () => window.clearTimeout(id);
   }, []);

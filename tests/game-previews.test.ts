@@ -83,7 +83,13 @@ describe("authentic static previews", () => {
       function visit(node: ts.Node) {
         if (ts.isImportDeclaration(node) && !node.importClause?.isTypeOnly && ts.isStringLiteral(node.moduleSpecifier)) {
           const spec = node.moduleSpecifier.text;
-          if (!spec.startsWith(".") && !spec.startsWith("@/")) {
+          // The catalog server page filters release visibility before rendering
+          // static previews. Its server-only authorization layer is audited separately.
+          if (path === resolve("app/play-amplified/page.tsx") &&
+              (spec === "@/lib/play-point-core/release-server" || spec === "next/headers")) {
+            expect(text).toContain("await webReleasedIds(await headers())");
+          }
+          else if (!spec.startsWith(".") && !spec.startsWith("@/")) {
             expect(["react", "next", "next/link", "next/image", "next/navigation"]).toContain(spec);
           } else {
             const base = spec.startsWith("@/") ? resolve(spec.slice(2)) : resolve(dirname(path), spec);

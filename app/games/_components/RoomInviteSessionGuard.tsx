@@ -1,4 +1,5 @@
 "use client";
+import { platformFetch } from "@/lib/play-point-core/platform-fetch";
 
 import { useEffect, type ReactNode } from "react";
 
@@ -111,8 +112,8 @@ export function RoomInviteSessionGuard({
       try {
         const url = `${roomApiBase}/${encodeURIComponent(invitedCode)}`;
         const response = credentialsInHeaders
-          ? await fetch(url, { cache: "no-store", headers: { "x-room-player": saved.playerId, authorization: `Bearer ${saved.token}` } })
-          : await fetch(`${url}?playerId=${encodeURIComponent(saved.playerId)}&token=${encodeURIComponent(saved.token)}`, { cache: "no-store" });
+          ? await platformFetch(url, { cache: "no-store", headers: { "x-room-player": saved.playerId, authorization: `Bearer ${saved.token}` } })
+          : await platformFetch(`${url}?playerId=${encodeURIComponent(saved.playerId)}&token=${encodeURIComponent(saved.token)}`, { cache: "no-store" });
         if (!response.ok) return;
         const payload = await response.json().catch(() => ({}));
         const isHost = payload?.state?.me?.isHost === true;

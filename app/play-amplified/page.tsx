@@ -1,5 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
+import { headers } from "next/headers";
+import { webReleasedIds } from "@/lib/play-point-core/release-server";
 import {
   FINISHED_GAME_FORMATS,
   getMasterGamesByLane,
@@ -52,7 +54,10 @@ function CatalogSection({ id, eyebrow, title, description, games }: {
   );
 }
 
-export default function PlayAmplifiedPage() {
+export const dynamic = "force-dynamic";
+export default async function PlayAmplifiedPage() {
+  const released = await webReleasedIds(await headers());
+  const visible = (games: readonly MasterGameEntry[]) => games.filter(game => released.has(game.id));
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#050609] text-white">
       <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_12%_8%,rgba(34,211,238,0.09),transparent_28%),radial-gradient(circle_at_84%_14%,rgba(168,85,247,0.10),transparent_31%),linear-gradient(180deg,#050609_0%,#07080d_48%,#050609_100%)]" />
@@ -109,10 +114,10 @@ export default function PlayAmplifiedPage() {
               <p className="mt-2 text-xs leading-5 text-white/55 sm:text-sm">A rotating mix from across the Play Amplified library.</p>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-              {featuredGames.map((game) => game.status === "live"
+              {visible(featuredGames).map((game) => game.status === "live"
                 ? <FeaturedGamePreviewCard key={game.id} game={game} />
                 : <GameGridCard key={game.id} game={game} />)}
-              {lastCallGame ? <GameGridCard key={lastCallGame.id} game={lastCallGame} /> : null}
+              {lastCallGame && released.has(lastCallGame.id) ? <GameGridCard key={lastCallGame.id} game={lastCallGame} /> : null}
             </div>
           </section>
 
@@ -122,10 +127,10 @@ export default function PlayAmplifiedPage() {
               <h2 className="mt-1 text-3xl font-black tracking-[-0.04em] text-white sm:text-4xl">All games</h2>
               <p className="mt-2 text-xs leading-5 text-white/55 sm:text-sm">Choose a game to open its correct play experience.</p>
             </div>
-            <CatalogSection id="social-games" eyebrow="People around the table" title="Social & Cards" description="Word games, social deduction, poker, and party play." games={socialGames} />
-            <CatalogSection id="course-games" eyebrow="Real play amplified" title="Disc Golf & Putting" description="Course challenges, putting games, and backyard competition." games={discGolfGames} />
-            <CatalogSection id="adventure-games" eyebrow="Your story keeps moving" title="Mystery & Adventure" description="Uncover a case or step into an ongoing fantasy Chronicle." games={mysteryAdventureGames} />
-            <CatalogSection id="trivia-games" eyebrow="Questions become competition" title="Trivia" description="Teams, wagers, pacing, and a live room turn questions into a game show." games={triviaGames} />
+            <CatalogSection id="social-games" eyebrow="People around the table" title="Social & Cards" description="Word games, social deduction, poker, and party play." games={visible(socialGames)} />
+            <CatalogSection id="course-games" eyebrow="Real play amplified" title="Disc Golf & Putting" description="Course challenges, putting games, and backyard competition." games={visible(discGolfGames)} />
+            <CatalogSection id="adventure-games" eyebrow="Your story keeps moving" title="Mystery & Adventure" description="Uncover a case or step into an ongoing fantasy Chronicle." games={visible(mysteryAdventureGames)} />
+            <CatalogSection id="trivia-games" eyebrow="Questions become competition" title="Trivia" description="Teams, wagers, pacing, and a live room turn questions into a game show." games={visible(triviaGames)} />
           </div>
 
           <section id="founders-special" className="scroll-mt-6 py-12 sm:py-16">

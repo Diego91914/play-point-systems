@@ -4,6 +4,7 @@ import { getSafeGamesReturnPath } from "../lib/play-point-core/safe-games-return
 describe("getSafeGamesReturnPath", () => {
   it("preserves approved Play Amplified and Shot Caddy destinations", () => {
     for (const path of [
+      "/founder/releases",
       "/games",
       "/games/clear-the-stack",
       "/play",
@@ -20,6 +21,8 @@ describe("getSafeGamesReturnPath", () => {
     for (const path of [
       "https://example.com/games",
       "//example.com/games",
+      "/founder/releases/extra",
+      "/founder/releases?next=https://example.com",
       "/games-evil",
       "/play-amplified-evil",
       "/shot-caddy-evil",

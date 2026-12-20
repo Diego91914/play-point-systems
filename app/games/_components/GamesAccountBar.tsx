@@ -33,9 +33,9 @@ export function GamesAccountBar({
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {founder ? (
-          <span className="rounded-full border border-amber-300/30 bg-amber-300/12 px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.16em] text-amber-100">
-            Founder · All Access
-          </span>
+          <Link href="/founder/releases" className="rounded-full border border-amber-300/30 bg-amber-300/12 px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.16em] text-amber-100">
+            Release Manager
+          </Link>
         ) : null}
         <Link
           href="/games/account"

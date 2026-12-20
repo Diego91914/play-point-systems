@@ -1,37 +1,15 @@
 import type { NextConfig } from "next";
+import { SHOT_CADDY_API_NAMESPACES } from "./lib/play-point-core/shot-zone-paths";
 
 // The Play Amplified front door must proxy Shot Caddy to the dedicated zone
 // deployment, never back to a public custom domain. Allowing a production env
 // override here can create a self-referential rewrite loop when it points at
 // playamplified.com or shotcaddy.net.
-const SHOT_CADDY_ZONE_ORIGIN = "https://shot-caddy-web.vercel.app";
+const previewZone = process.env.VERCEL_ENV === "preview" ? process.env.SHOT_CADDY_PREVIEW_ORIGIN : undefined;
+const SHOT_CADDY_ZONE_ORIGIN = previewZone && /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(previewZone)
+  ? previewZone : "https://shot-caddy-web.vercel.app";
 
-const shotCaddyApiNamespaces = [
-  "account",
-  "auth",
-  "checkout",
-  "classic",
-  "clubhouses",
-  "codes",
-  "course-challenges",
-  "courses",
-  "csp",
-  "entitlements",
-  "events",
-  "health",
-  "play-point-live",
-  "private-access",
-  "purchases",
-  "quest",
-  "rounds",
-  "session-codes",
-  "sessions",
-  "sportsbook",
-  "tools",
-  "trial",
-  "waitlist",
-  "webhooks",
-] as const;
+const shotCaddyApiNamespaces = SHOT_CADDY_API_NAMESPACES;
 
 const nextConfig: NextConfig = {
   images: {

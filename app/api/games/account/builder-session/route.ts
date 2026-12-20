@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { shotPreviewOrigin, shotServerHeaders } from "@/lib/play-point-core/preview-connection";
 import {
   BUILDER_GAMES_SESSION_TTL_SECONDS,
   createGamesSessionToken,
@@ -6,8 +7,9 @@ import {
   verifyGamesSessionToken,
 } from "@/lib/play-point-core/games-session";
 
-const SHOT_CADDY_PRIVATE_ACCESS_URL =
-  "https://shot-caddy-web.vercel.app/shot-caddy/api/private-access";
+function privateAccessUrl() {
+  return (shotPreviewOrigin() ?? "https://shot-caddy-web.vercel.app") + "/shot-caddy/api/private-access";
+}
 
 function noStoreJson(body: unknown, status = 200) {
   return NextResponse.json(body, {
@@ -25,9 +27,10 @@ export async function POST(request: NextRequest) {
 
     let builderActive = false;
     if (code) {
-      const verification = await fetch(SHOT_CADDY_PRIVATE_ACCESS_URL, {
+      const verification = await fetch(privateAccessUrl(), {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: shotServerHeaders({ "Content-Type": "application/json" }),
+        redirect: "error",
         body: JSON.stringify({ code }),
         cache: "no-store",
       });
@@ -39,9 +42,10 @@ export async function POST(request: NextRequest) {
       // Keep the cookie path for existing sessions/backward compatibility.
       const privateAccessCookie = request.cookies.get("sc_private_access")?.value ?? "";
       if (privateAccessCookie) {
-        const verification = await fetch(SHOT_CADDY_PRIVATE_ACCESS_URL, {
+        const verification = await fetch(privateAccessUrl(), {
           method: "GET",
-          headers: { Cookie: `sc_private_access=${privateAccessCookie}` },
+          headers: shotServerHeaders({ Cookie: `sc_private_access=${privateAccessCookie}` }),
+          redirect: "error",
           cache: "no-store",
         });
         const payload = await verification.json().catch(() => ({}));
