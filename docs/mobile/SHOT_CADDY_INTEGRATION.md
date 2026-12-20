@@ -55,6 +55,20 @@ covered by the Play Amplified identity bridge.
 
 ## Update the client
 
+The bundled client is pinned to Shot Caddy commit
+`58f1d1dcc6f58c4c21a95abfc74308458019f153`, which includes main through
+`b852db7` (Classic Wolf PR #92) and the companion mobile integration.
+It includes simplified Classic Wolf matchup selection/scoring, long-press
+matchup corrections, and preservation of clear/correct actions across delayed
+saves. The archive and manifest are updated together; the manifest records
+the source commit and archive checksum.
+
+For this refresh, 141 Shot scoring/merge regression tests, 21 Play Amplified
+mobile/release/transport tests, both TypeScript checks, both mobile asset builds,
+and all 14 bundled-client browser smoke checks passed. Browser checks used
+installed Edge with mocked game APIs; they do not replace physical-device or
+live multiplayer testing.
+
 From the chosen Shot Caddy commit, run
 
 ```sh
