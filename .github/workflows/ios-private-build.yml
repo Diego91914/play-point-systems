@@ -1,0 +1,78 @@
+name: Private Social Games iOS build
+
+on:
+  push:
+    branches: [feature/native-mobile-foundation]
+    paths: [.github/workflows/ios-private-build.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: private-social-ios-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      PA_TARGET: social-games
+      PA_RELEASE_CHANNEL: development
+      PA_API_ORIGIN: https://play-point-systems-git-feature-nati-4769f5-diego91914s-projects.vercel.app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build Social Games assets and sync iOS
+        run: |
+          npm run mobile:build
+          npx cap sync ios
+      - name: Compile iPhone archive without signing
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild archive \
+            -project mobile/native/social-games/ios/App/App.xcodeproj \
+            -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/PlayAmplified-SocialGames.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee "$RUNNER_TEMP/ios-build.log"
+      - name: Package build and signing instructions
+        run: |
+          mkdir -p "$RUNNER_TEMP/ios-artifacts"
+          ditto -c -k --sequesterRsrc --keepParent \
+            "$RUNNER_TEMP/PlayAmplified-SocialGames.xcarchive" \
+            "$RUNNER_TEMP/ios-artifacts/PlayAmplified-SocialGames-unsigned.xcarchive.zip"
+          cat > "$RUNNER_TEMP/ios-artifacts/README.txt" <<'EOF'
+          Private Social Games development build. On My List is the first testing target.
+          This archive is UNSIGNED and cannot be installed on an iPhone yet.
+          For a free Personal Team, open the source project on your Mac, select
+          your Apple Account under Signing & Capabilities, connect your iPhone,
+          and use Xcode Run to sign and install locally. TestFlight requires
+          Apple Developer membership, distribution signing, and App Store Connect.
+          API calls target the protected PR Preview. Native access through Vercel
+          Authentication must be validated before live device testing; never put
+          a Vercel automation bypass or any server secret into the app.
+          No production release, store upload, database policy change, or PWA
+          replacement is performed by this workflow.
+          EOF
+          printf '\nSource commit: %s\n' "$GITHUB_SHA" >> "$RUNNER_TEMP/ios-artifacts/README.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: social-games-ios-development-unsigned
+          path: ${{ runner.temp }}/ios-artifacts/
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: social-games-ios-build-log
+          path: ${{ runner.temp }}/ios-build.log
+          retention-days: 7
+          if-no-files-found: ignore
