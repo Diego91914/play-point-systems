@@ -12,6 +12,7 @@ import {
 } from "@/lib/play-point-core/games-session";
 import {
   MASTER_GAME_CATALOG,
+  withWolfDoubles,
   type MasterGameEntry,
 } from "@/lib/play-point-core/master-game-catalog";
 import { GameAtmosphere } from "./_components/GameAtmosphere";
@@ -145,7 +146,7 @@ export default async function GamesPage({
   const ownedGames: LibraryEntry[] = shelf.flatMap((game) => {
     if (!game.owned) return [];
     const group = LIBRARY_GROUP_BY_MEMBER.get(game.id);
-    if (!group) return [game];
+    if (!group) return withWolfDoubles(game);
     if (emittedGroups.has(group.id)) return [];
     emittedGroups.add(group.id);
     const members = shelf.filter((candidate) =>

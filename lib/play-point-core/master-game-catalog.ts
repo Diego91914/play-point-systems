@@ -71,3 +71,18 @@ export const PREVIEW_GAME_FORMAT_COUNT = PREVIEW_GAME_FORMATS.length;
 export function getMasterGamesByLane(lane: MasterGameLane) {
   return MASTER_GAME_CATALOG.filter((game) => game.lane === lane);
 }
+
+// Doubles is a second setup for the same Wolf game, with the same access.
+// Expand only launch lists so the store and screenshot catalog stay unchanged.
+export function withWolfDoubles<T extends MasterGameEntry>(game: T) {
+  if (game.id !== "wolf") return [game];
+  const launchHref = "/shot-caddy/mode/wolf-doubles";
+  return [game, {
+    ...game,
+    id: "wolf-doubles",
+    title: "Classic Wolf Doubles",
+    description: "Pick a partner and play best shot, or take on the whole team as Alpha Wolf.",
+    href: launchHref,
+    launchHref,
+  }];
+}

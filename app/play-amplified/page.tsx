@@ -3,6 +3,7 @@ import Image from "next/image";
 import {
   FINISHED_GAME_FORMATS,
   getMasterGamesByLane,
+  withWolfDoubles,
   MASTER_GAME_CATALOG,
   type MasterGameEntry,
 } from "@/lib/play-point-core/master-game-catalog";
@@ -10,7 +11,7 @@ import { FOUNDERS_BUNDLE_TIERS } from "@/lib/play-point-core/founders-bundle";
 import { FeaturedGamePreviewCard, GameGridCard, GameHubActivityCards, GuardedActionLink } from "./PlayAmplifiedGameHubCards";
 
 const socialGames = getMasterGamesByLane("social").filter((game) => game.id !== "last-call");
-const courseGames = getMasterGamesByLane("course");
+const courseGames = getMasterGamesByLane("course").flatMap(withWolfDoubles);
 const backyardGames = getMasterGamesByLane("backyard");
 const adventureGames = getMasterGamesByLane("adventure");
 const discGolfGames = [...courseGames, ...backyardGames];

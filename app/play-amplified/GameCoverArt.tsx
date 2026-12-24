@@ -56,6 +56,7 @@ const covers: Record<string, CoverIdentity> = {
   "call-your-score": { kicker: "SHOT CADDY", mark: "CALL IT", frame: "from-sky-500/40 via-indigo-950 to-amber-500/35", ink: "text-sky-50", motif: "prediction" },
   "challenge-skins-pro": { kicker: "SHOT CADDY PRO", mark: "SKINS", frame: "from-amber-300/40 via-emerald-950 to-black", ink: "text-amber-50", motif: "skins" },
   wolf: { kicker: "SHOT CADDY", mark: "WOLF", frame: "from-slate-300/25 via-blue-950 to-slate-950", ink: "text-slate-100", motif: "wolf" },
+  "wolf-doubles": { kicker: "SHOT CADDY", mark: "DOUBLES", frame: "from-teal-300/25 via-emerald-950 to-teal-950", ink: "text-teal-100", motif: "wolf" },
   "redemption-wolf": { kicker: "SHOT CADDY", mark: "REDEEM", frame: "from-orange-400/40 via-red-950 to-slate-950", ink: "text-orange-50", motif: "redemption" },
   "wolf-pack": { kicker: "SHOT CADDY", mark: "PACK", frame: "from-teal-400/35 via-blue-950 to-slate-950", ink: "text-teal-50", motif: "pack" },
 
