@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { SiteShell } from "@/app/components/SiteShell";
-import { MASTER_GAME_CATALOG, type MasterGameLane } from "@/lib/play-point-core/master-game-catalog";
+import { MASTER_GAME_CATALOG, withWolfDoubles, type MasterGameLane } from "@/lib/play-point-core/master-game-catalog";
 import { getGameHostingMode } from "@/lib/play-point-core/game-hosting";
 
 export const metadata = {
@@ -26,7 +26,7 @@ function displayHostGameTitle(game: (typeof MASTER_GAME_CATALOG)[number]) {
 export default function HostGamePage() {
   const categories = HOST_LANES.map((lane) => ({
     ...lane,
-    games: MASTER_GAME_CATALOG.filter((game) => game.lane === lane.id),
+    games: MASTER_GAME_CATALOG.filter((game) => game.lane === lane.id).flatMap(withWolfDoubles),
   })).filter((lane) => lane.games.length > 0);
 
   return (
@@ -79,7 +79,7 @@ export default function HostGamePage() {
 
           <div className="mt-10 rounded-[28px] border border-cyan-200/15 bg-cyan-300/[0.05] p-6">
             <div className="text-[10px] font-black uppercase tracking-[0.2em] text-cyan-100/60">Game-specific hosting</div>
-            <p className="mt-3 max-w-3xl text-sm leading-7 text-white/60">All {MASTER_GAME_CATALOG.length} game formats appear above. Preview games are still being tested and may change. Shared-room games invite players with a code or QR; other games open their own setup.</p>
+            <p className="mt-3 max-w-3xl text-sm leading-7 text-white/60">All {categories.reduce((total, lane) => total + lane.games.length, 0)} game formats appear above. Preview games are still being tested and may change. Shared-room games invite players with a code or QR; other games open their own setup.</p>
           </div>
         </div>
       </section>
