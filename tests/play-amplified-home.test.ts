@@ -158,3 +158,13 @@ describe("Play Amplified consumer home", () => {
     expect(proxy).toContain('response.headers.set("Cache-Control", "no-cache, no-store, must-revalidate")');
   });
 });
+
+it("places the private Split Happens launch first in Featured, Disc Golf and My Games", () => {
+  expect(home).toContain("const splitPreview = !!claims && isPrivilegedGamesSession(claims)");
+  expect(home).toMatch(/splitPreview && <SplitHappensTile \/>}\s*\{featuredGames.map/);
+  expect(home).toMatch(/splitPreview && <SplitHappensTile \/>}\s*\{games.map/);
+  expect(home).toContain("games={discGolfGames} splitPreview={splitPreview}");
+  expect(games).toContain("fullAccess && <SplitHappensTile library />");
+  expect(readFileSync("app/play-amplified/SplitHappensTile.tsx", "utf8")).toContain('href="/games/split-happens"');
+  expect(readFileSync("app/games/split-happens/page.tsx", "utf8")).toContain("!isPrivilegedGamesSession(session)");
+});

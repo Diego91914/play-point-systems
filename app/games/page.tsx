@@ -1,3 +1,4 @@
+import { SplitHappensTile } from "@/app/play-amplified/SplitHappensTile";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
@@ -207,11 +208,12 @@ export default async function GamesPage({
                 <div className="text-[11px] font-black uppercase tracking-[0.2em] text-emerald-100/55">Your games</div>
                 <h2 className="mt-2 text-3xl font-black text-white">Ready to play</h2>
               </div>
-              <div className="text-sm font-semibold text-white/60">{ownedGames.length} {ownedGames.length === 1 ? "game" : "games"} in your library</div>
+              <div className="text-sm font-semibold text-white/60">{ownedGames.length + Number(fullAccess)} {ownedGames.length + Number(fullAccess) === 1 ? "game" : "games"} in your library</div>
             </div>
 
-            {ownedGames.length ? (
+            {ownedGames.length || fullAccess ? (
               <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {fullAccess && <SplitHappensTile library />}
                 {ownedGames.map((game) => <GameCard key={game.id} game={game} />)}
               </div>
             ) : (
