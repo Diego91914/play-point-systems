@@ -187,6 +187,7 @@ export default async function GamesPage({
             </div>
 
             <div className="mt-6 flex flex-wrap gap-3">
+              {fullAccess && <Link href="/games/split-happens" className="rounded-2xl bg-lime-300 px-5 py-3 text-sm font-black text-black">Split Happens · Private preview</Link>}
               <Link href="/play" className="rounded-2xl border border-white/10 bg-white/[0.04] px-5 py-3 text-sm font-black text-white/62 transition hover:bg-white/[0.08]">Play launcher</Link>
               <Link href="/play-amplified" className="rounded-2xl border border-cyan-200/25 bg-cyan-300/10 px-5 py-3 text-sm font-black text-cyan-50 transition hover:bg-cyan-300/16">Discover more games</Link>
             </div>
