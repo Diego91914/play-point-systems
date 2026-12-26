@@ -1,3 +1,6 @@
+import { cookies } from "next/headers";
+import { GAMES_SESSION_COOKIE, isPrivilegedGamesSession, verifyGamesSessionToken } from "@/lib/play-point-core/games-session";
+import { SplitHappensTile } from "./SplitHappensTile";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -28,12 +31,13 @@ const categoryLinks = [
   { title: "Mystery & Adventure", href: "#adventure-games", image: "/images/play-amplified/categories/mystery-adventure.webp" },
 ] as const;
 
-function CatalogSection({ id, eyebrow, title, description, games }: {
+function CatalogSection({ id, eyebrow, title, description, games, splitPreview = false }: {
   id: string;
   eyebrow: string;
   title: string;
   description: string;
   games: readonly MasterGameEntry[];
+  splitPreview?: boolean;
 }) {
   if (!games.length) return null;
   return (
@@ -44,16 +48,19 @@ function CatalogSection({ id, eyebrow, title, description, games }: {
           <h2 id={`${id}-heading`} className="mt-1 text-2xl font-black tracking-[-0.035em] text-white sm:text-3xl">{title}</h2>
           <p className="mt-2 max-w-2xl text-xs leading-5 text-white/55 sm:text-sm">{description}</p>
         </div>
-        <div className="text-[9px] font-black uppercase tracking-[0.14em] text-white/55">{games.length} games</div>
+        <div className="text-[9px] font-black uppercase tracking-[0.14em] text-white/55">{games.length + Number(splitPreview)} games</div>
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {splitPreview && <SplitHappensTile />}
         {games.map((game) => <GameGridCard key={game.id} game={game} />)}
       </div>
     </section>
   );
 }
 
-export default function PlayAmplifiedPage() {
+export default async function PlayAmplifiedPage() {
+  const claims = await verifyGamesSessionToken((await cookies()).get(GAMES_SESSION_COOKIE)?.value);
+  const splitPreview = !!claims && isPrivilegedGamesSession(claims);
   return (
     <div className="min-h-screen overflow-x-hidden bg-[#050609] text-white">
       <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_12%_8%,rgba(34,211,238,0.09),transparent_28%),radial-gradient(circle_at_84%_14%,rgba(168,85,247,0.10),transparent_31%),linear-gradient(180deg,#050609_0%,#07080d_48%,#050609_100%)]" />
@@ -110,6 +117,7 @@ export default function PlayAmplifiedPage() {
               <p className="mt-2 text-xs leading-5 text-white/55 sm:text-sm">A rotating mix from across the Play Amplified library.</p>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              {splitPreview && <SplitHappensTile />}
               {featuredGames.map((game) => game.status === "live"
                 ? <FeaturedGamePreviewCard key={game.id} game={game} />
                 : <GameGridCard key={game.id} game={game} />)}
@@ -124,7 +132,7 @@ export default function PlayAmplifiedPage() {
               <p className="mt-2 text-xs leading-5 text-white/55 sm:text-sm">Choose a game to open its correct play experience.</p>
             </div>
             <CatalogSection id="social-games" eyebrow="People around the table" title="Social & Cards" description="Word games, social deduction, poker, and party play." games={socialGames} />
-            <CatalogSection id="course-games" eyebrow="Real play amplified" title="Disc Golf & Putting" description="Course challenges, putting games, and backyard competition." games={discGolfGames} />
+            <CatalogSection id="course-games" eyebrow="Real play amplified" title="Disc Golf & Putting" description="Course challenges, putting games, and backyard competition." games={discGolfGames} splitPreview={splitPreview} />
             <CatalogSection id="adventure-games" eyebrow="Your story keeps moving" title="Mystery & Adventure" description="Uncover a case or step into an ongoing fantasy Chronicle." games={mysteryAdventureGames} />
             <CatalogSection id="trivia-games" eyebrow="Questions become competition" title="Trivia" description="Teams, wagers, pacing, and a live room turn questions into a game show." games={triviaGames} />
           </div>
