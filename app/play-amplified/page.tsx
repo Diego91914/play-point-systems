@@ -1,3 +1,4 @@
+import { DiscGolfGrid } from "./DiscGolfGrid";
 import { cookies } from "next/headers";
 import { GAMES_SESSION_COOKIE, isPrivilegedGamesSession, verifyGamesSessionToken } from "@/lib/play-point-core/games-session";
 import { SplitHappensTile } from "./SplitHappensTile";
@@ -44,16 +45,19 @@ function CatalogSection({ id, eyebrow, title, description, games, splitPreview =
     <section id={id} aria-labelledby={`${id}-heading`} className="scroll-mt-6 border-t border-white/[0.07] py-10 sm:py-14">
       <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-3xl">
-          <div className="text-[9px] font-black uppercase tracking-[0.2em] text-white/55">{eyebrow}</div>
+          <div className={id === "course-games" ? "text-xs font-black uppercase tracking-[0.2em] text-amber-300" : "text-[9px] font-black uppercase tracking-[0.2em] text-white/55"}>{eyebrow}</div>
           <h2 id={`${id}-heading`} className="mt-1 text-2xl font-black tracking-[-0.035em] text-white sm:text-3xl">{title}</h2>
           <p className="mt-2 max-w-2xl text-xs leading-5 text-white/55 sm:text-sm">{description}</p>
         </div>
         <div className="text-[9px] font-black uppercase tracking-[0.14em] text-white/55">{games.length + Number(splitPreview)} games</div>
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {splitPreview && <SplitHappensTile />}
-        {games.map((game) => <GameGridCard key={game.id} game={game} />)}
-      </div>
+      {id === "course-games" ? (
+        <DiscGolfGrid games={games} splitPreview={splitPreview} />
+      ) : (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {games.map((game) => <GameGridCard key={game.id} game={game} />)}
+        </div>
+      )}
     </section>
   );
 }
@@ -132,7 +136,7 @@ export default async function PlayAmplifiedPage() {
               <p className="mt-2 text-xs leading-5 text-white/55 sm:text-sm">Choose a game to open its correct play experience.</p>
             </div>
             <CatalogSection id="social-games" eyebrow="People around the table" title="Social & Cards" description="Word games, social deduction, poker, and party play." games={socialGames} />
-            <CatalogSection id="course-games" eyebrow="Real play amplified" title="Disc Golf & Putting" description="Course challenges, putting games, and backyard competition." games={discGolfGames} splitPreview={splitPreview} />
+            <CatalogSection id="course-games" eyebrow="Shot Caddy" title="Disc Golf & Putting" description="Course challenges, putting games, and backyard competition." games={discGolfGames} splitPreview={splitPreview} />
             <CatalogSection id="adventure-games" eyebrow="Your story keeps moving" title="Mystery & Adventure" description="Uncover a case or step into an ongoing fantasy Chronicle." games={mysteryAdventureGames} />
             <CatalogSection id="trivia-games" eyebrow="Questions become competition" title="Trivia" description="Teams, wagers, pacing, and a live room turn questions into a game show." games={triviaGames} />
           </div>

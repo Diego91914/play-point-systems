@@ -162,7 +162,9 @@ describe("Play Amplified consumer home", () => {
 it("places the private Split Happens launch first in Featured, Disc Golf and My Games", () => {
   expect(home).toContain("const splitPreview = !!claims && isPrivilegedGamesSession(claims)");
   expect(home).toMatch(/splitPreview && <SplitHappensTile \/>}\s*\{featuredGames.map/);
-  expect(home).toMatch(/splitPreview && <SplitHappensTile \/>}\s*\{games.map/);
+  const grid = readFileSync("app/play-amplified/DiscGolfGrid.tsx", "utf8");
+  expect(home).toContain("<DiscGolfGrid games={games} splitPreview={splitPreview} />");
+  expect(grid).toMatch(/splitPreview && [^]*?<GuardedActionLink href="\/games\/split-happens"[^]*?groups.map/);
   expect(home).toContain("games={discGolfGames} splitPreview={splitPreview}");
   expect(games).toContain("fullAccess && <SplitHappensTile library />");
   expect(readFileSync("app/play-amplified/SplitHappensTile.tsx", "utf8")).toContain('href="/games/split-happens"');
