@@ -1,3 +1,5 @@
+import { IllustratedCover } from "./IllustratedCover";
+import { coverPath } from "./coverPaths";
 import { OnMyListCoverArt } from "./OnMyListCoverArt";
 
 type SceneKind =
@@ -66,6 +68,7 @@ function Scene({ kind }: { kind: SceneKind }) {
 }
 
 export function EditorialGameCoverArt({ gameId, immersive = false, tile = false }: { gameId: string; immersive?: boolean; tile?: boolean }) {
+  if (coverPath(gameId)) return <IllustratedCover gameId={gameId} />;
   if (gameId === "on-my-list") return <OnMyListCoverArt tile={tile} />;
 
   const cover = covers[gameId];

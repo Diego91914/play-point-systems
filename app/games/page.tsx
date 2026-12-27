@@ -94,23 +94,23 @@ function GameCard({ game }: { game: LibraryEntry }) {
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col items-start">
-          <div className="text-[10px] font-black uppercase leading-4 tracking-[0.13em] text-cyan-100/70">
+          <div className="text-[10px] font-black uppercase leading-4 tracking-[0.13em] text-amber-200">
             {game.parentTitle ?? game.family}
           </div>
           <h3 className="mt-2 max-w-full break-words text-xl font-black leading-tight tracking-tight text-white">
             {game.title}
           </h3>
-          <span className="mt-2 rounded-full border border-emerald-200/25 bg-emerald-300/10 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.12em] text-emerald-100">
+          <span className="mt-2 rounded-full border border-emerald-200/25 bg-emerald-300/10 px-2.5 py-1 text-[11px] font-black uppercase tracking-[0.12em] text-emerald-100">
             Owned
           </span>
         </div>
       </div>
 
-      <p className="mt-3 line-clamp-2 text-sm leading-5 text-white/70">
+      <p className="my-3 line-clamp-2 text-sm leading-5 text-white/70">
         {game.description}
       </p>
 
-      <a href={game.launchHref} className="mt-auto mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-emerald-300/30 bg-emerald-400/12 px-4 py-2.5 text-center text-sm font-black text-emerald-50 transition hover:border-emerald-200/50 hover:bg-emerald-400/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300">
+      <a href={game.launchHref} className="mt-auto inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-emerald-300/30 bg-emerald-400/12 px-4 py-2.5 text-center text-sm font-black text-emerald-50 transition hover:border-emerald-200/50 hover:bg-emerald-400/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300">
         Play now →
       </a>
     </article>

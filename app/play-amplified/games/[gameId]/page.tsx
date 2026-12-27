@@ -1,3 +1,4 @@
+import { IllustratedCover } from "../../IllustratedCover";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -37,10 +38,13 @@ export default async function GameExperiencePage({ params }: { params: Promise<{
           <Link prefetch={false} href="/play-amplified#all-games" className="rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-xs font-black uppercase tracking-[0.12em] text-white/65 transition hover:bg-white/[0.08] hover:text-white">← All games</Link>
         </header>
         <main>
-          <section className="grid gap-10 pb-12 pt-14 lg:grid-cols-[1.05fr_0.95fr] lg:items-end lg:pb-16 lg:pt-20">
+          <section className="grid gap-8 pb-12 pt-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-end lg:pb-16 lg:pt-12">
             <div>
-              <div className="flex flex-wrap items-center gap-2"><span className="rounded-full border border-cyan-200/20 bg-cyan-300/[0.08] px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-cyan-100">{game.family}</span><span className={`rounded-full border px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.18em] ${game.status === "live" ? "border-emerald-200/20 bg-emerald-300/[0.08] text-emerald-100" : "border-amber-200/20 bg-amber-300/[0.08] text-amber-100"}`}>{statusLabel}</span></div>
-              <h1 className="mt-6 max-w-4xl text-5xl font-black leading-[0.96] tracking-[-0.055em] text-white sm:text-6xl lg:text-7xl">{game.title}</h1>
+              <div className="flex items-center gap-4">
+                <div className="h-24 w-24 shrink-0 overflow-hidden rounded-2xl sm:h-36 sm:w-36"><IllustratedCover gameId={game.id} /></div>
+                <div className="flex min-w-0 flex-wrap items-center gap-2"><span className="rounded-full border border-cyan-200/20 bg-cyan-300/[0.08] px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-cyan-100">{game.family}</span><span className={`rounded-full border px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.18em] ${game.status === "live" ? "border-emerald-200/20 bg-emerald-300/[0.08] text-emerald-100" : "border-amber-200/20 bg-amber-300/[0.08] text-amber-100"}`}>{statusLabel}</span></div>
+              </div>
+              <h1 className="mt-6 max-w-4xl break-words text-4xl font-black leading-[0.96] tracking-[-0.055em] text-white sm:text-6xl lg:text-7xl">{game.title}</h1>
               {game.parentTitle ? <div className="mt-3 text-sm font-black uppercase tracking-[0.16em] text-white/38">{game.parentTitle} format</div> : null}
               <p className="mt-6 max-w-3xl text-xl font-semibold leading-8 text-white/78 sm:text-2xl sm:leading-9">{demo.hook}</p>
               <p className="mt-5 max-w-3xl text-base leading-8 text-white/55">{game.description}</p>
