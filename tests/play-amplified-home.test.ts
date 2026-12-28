@@ -166,7 +166,7 @@ it("places the private Split Happens launch first in Featured, Disc Golf and My 
   expect(home).toContain("<DiscGolfGrid games={games} splitPreview={splitPreview} />");
   expect(grid).toMatch(/splitPreview && [^]*?<GuardedActionLink href="\/games\/split-happens"[^]*?groups.map/);
   expect(home).toContain("games={discGolfGames} splitPreview={splitPreview}");
-  expect(games).toContain("fullAccess && <SplitHappensTile library />");
+  expect(games).toMatch(/fullAccess \? \[\{ id: "split-happens"[^}]*<SplitHappensTile library \/> \}\] : \[\]/);
   expect(readFileSync("app/play-amplified/SplitHappensTile.tsx", "utf8")).toContain('href="/games/split-happens"');
   expect(readFileSync("app/games/split-happens/page.tsx", "utf8")).toContain("!isPrivilegedGamesSession(session)");
 });

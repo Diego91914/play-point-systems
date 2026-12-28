@@ -7,11 +7,18 @@ import type { MasterGameEntry } from "@/lib/play-point-core/master-game-catalog"
 import { EditorialGameCoverArt } from "./EditorialGameCoverArt";
 import { usePlayAmplifiedGameHub } from "./PlayAmplifiedGameHubState";
 
+function showActiveGame(event: MouseEvent<HTMLAnchorElement>) {
+  event.preventDefault();
+  const panel = document.getElementById("active-game-panel");
+  panel?.focus({ preventScroll: true });
+  panel?.scrollIntoView({ block: "center" });
+}
+
 export function GameLaunchLink({ game, className, children }: { game: MasterGameEntry; className: string; children: ReactNode }) {
   const { requestLaunch, recordPlayed } = usePlayAmplifiedGameHub();
   const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (!requestLaunch()) {
-      event.preventDefault();
+      showActiveGame(event);
       return;
     }
     recordPlayed(game);
@@ -22,7 +29,7 @@ export function GameLaunchLink({ game, className, children }: { game: MasterGame
 export function GuardedActionLink({ href, className, children }: { href: string; className: string; children: ReactNode }) {
   const { requestLaunch } = usePlayAmplifiedGameHub();
   const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (!requestLaunch()) event.preventDefault();
+    if (!requestLaunch()) showActiveGame(event);
   };
   return <Link prefetch={false} href={href} onClick={onClick} className={className}>{children}</Link>;
 }
@@ -31,7 +38,7 @@ export function ActiveGameCard() {
   const { activeGame, endActiveGame, blockNotice, endingGame } = usePlayAmplifiedGameHub();
   if (!activeGame) return null;
   return (
-    <section aria-labelledby="active-game-heading" className="rounded-[26px] border border-cyan-100/20 bg-[linear-gradient(135deg,rgba(34,211,238,0.10),rgba(255,255,255,0.025))] p-5 shadow-xl sm:p-6">
+    <section id="active-game-panel" tabIndex={-1} aria-labelledby="active-game-heading" className="rounded-[26px] border border-cyan-100/20 bg-[linear-gradient(135deg,rgba(34,211,238,0.10),rgba(255,255,255,0.025))] p-5 shadow-xl sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
           <div className="text-[9px] font-black uppercase tracking-[0.2em] text-cyan-100/65">Active game</div>
@@ -49,16 +56,7 @@ export function ActiveGameCard() {
 }
 
 export function RecentlyPlayedCard({ game }: { game: MasterGameEntry | null }) {
-  if (!game) {
-    return (
-      <section aria-label="Recently played" className="flex min-h-28 items-center rounded-[26px] border border-white/10 bg-white/[0.025] p-5 sm:p-6">
-        <div>
-          <div className="text-[9px] font-black uppercase tracking-[0.2em] text-white/50">Recently played</div>
-          <p className="mt-2 text-sm text-white/60">Choose a game and it will be ready here next time.</p>
-        </div>
-      </section>
-    );
-  }
+  if (!game) return null;
 
   return (
     <section aria-labelledby="recent-game-heading" className="relative overflow-hidden rounded-[26px] border border-white/10 bg-[#0c1018] p-5 sm:p-6">
@@ -78,7 +76,7 @@ export function GameGridCard({ game }: { game: MasterGameEntry }) {
   const { requestLaunch } = usePlayAmplifiedGameHub();
   return (
     <Link prefetch={false} href={game.href} onClick={(event) => {
-      if (game.href === game.launchHref && !requestLaunch()) event.preventDefault();
+      if (game.href === game.launchHref && !requestLaunch()) showActiveGame(event);
     }} className={`${tile} aspect-square`}>
       <TileContent id={game.id} title={game.title} label={game.status === "live" ? "Playable" : "Preview"} />
     </Link>
@@ -97,6 +95,7 @@ export function FeaturedGamePreviewCard({ game }: { game: MasterGameEntry }) {
 
 export function GameHubActivityCards() {
   const { activeGame, recentGame } = usePlayAmplifiedGameHub();
+  if (!activeGame && !recentGame) return null;
   const visibleRecent = activeGame?.gameId === recentGame?.id ? null : recentGame;
   return (
     <div className="grid gap-3">

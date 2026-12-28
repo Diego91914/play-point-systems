@@ -114,7 +114,8 @@ test("browsing all game details preserves sessions and never loads or mutates ga
     expect(game).toBeDefined();
     const figure = page.locator(`[data-game-preview="${gameId}"]`);
     await figure.scrollIntoViewIfNeeded();
-    await expect(figure.locator("svg")).toBeVisible();
+    await expect(figure.locator("img")).toBeVisible();
+    await expect.poll(() => figure.locator("img").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
     await expect(figure.locator("a")).toHaveAttribute("href", game!.href);
     await figure.hover();
   }
@@ -131,7 +132,7 @@ test("browsing all game details preserves sessions and never loads or mutates ga
     await page.goto(game.href);
     const experience = page.locator(`[data-game-experience-demo="${game.id}"]`);
     await expect(experience).toBeVisible();
-    await expect(experience.getByRole("heading", { level: 2 })).toHaveText("Understand the experience before you play.");
+    await expect(experience.getByRole("heading", { level: 2 })).toHaveText(`How to play ${game.title}`);
     expect(await experience.locator("[data-experience-step]").count()).toBeGreaterThan(0);
     await expect(experience.locator("[data-experience-step]").first().getByRole("heading", { level: 3 })).toBeVisible();
     const hasDetailScreenshot = game.id === "thats-your-story" || game.id === "sounds-wrong";
@@ -140,8 +141,13 @@ test("browsing all game details preserves sessions and never loads or mutates ga
       await expect(page.locator(`[data-game-preview="${game.id}"] img`)).toBeVisible();
     }
     await expect(page.locator("iframe, object, embed")).toHaveCount(0);
-    const launchTitle = game!.title.replace(/^Play\s+/i, "").toUpperCase();
-    const launch = experience.getByRole("link", { name: `PLAY ${launchTitle} →` });
+    const name = `${game.status === "live" ? "Play now" : "Play preview"} ${game.title} →`;
+    const launch = experience.getByRole("link", { name });
+    const topLaunch = page.getByRole("link", { name }).first();
+    await expect(topLaunch).toBeInViewport();
+    await expect(topLaunch).toHaveAttribute("href", game.launchHref);
+    await expect(page.getByRole("link", { name })).toHaveCount(2);
+    await expect(page.locator('a[href="#how-to-play"]')).toBeVisible();
     await expect(launch).toHaveAttribute("href", game.launchHref);
     await expect(experience.getByRole("link")).toHaveCount(1);
     await expect(page.getByRole("heading", { name: "Ready to put it on the table?" })).toHaveCount(0);
@@ -171,16 +177,16 @@ test("browsing all game details preserves sessions and never loads or mutates ga
   );
 });
 
-test("instruction-first details retain useful guidance when preview images fail", async ({ page, context }) => {
+test("game details retain useful guidance when preview images fail", async ({ page, context }) => {
   await context.route("**/images/game-previews/**", route => route.abort());
   await page.goto("/play-amplified/games/chain-reaction");
   const experience = page.locator('[data-game-experience-demo="chain-reaction"]');
   await expect(experience).toBeVisible();
-  await expect(experience.getByRole("heading", { level: 2 })).toHaveText("Understand the experience before you play.");
+  await expect(experience.getByRole("heading", { level: 2 })).toHaveText("How to play Chain Reaction");
   await expect(experience.locator("[data-experience-step]").first()).toBeVisible();
   await expect(experience.getByText("At a glance")).toBeVisible();
   await expect(page.locator("iframe, object, embed")).toHaveCount(0);
-  await expect(experience.getByRole("link", { name: "PLAY CHAIN REACTION →" })).toHaveAttribute("href", "/games/chain-reaction");
+  await expect(experience.getByRole("link", { name: "Play now Chain Reaction →" })).toHaveAttribute("href", "/games/chain-reaction");
   await expect(experience.getByRole("link")).toHaveCount(1);
   await expect(page.getByRole("heading", { name: "Ready to put it on the table?" })).toHaveCount(0);
   const box = await experience.boundingBox();

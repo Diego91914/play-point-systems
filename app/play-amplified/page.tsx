@@ -42,14 +42,14 @@ function CatalogSection({ id, eyebrow, title, description, games, splitPreview =
 }) {
   if (!games.length) return null;
   return (
-    <section id={id} aria-labelledby={`${id}-heading`} className="scroll-mt-6 border-t border-white/[0.07] py-10 sm:py-14">
-      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <section id={id} aria-labelledby={`${id}-heading`} className="scroll-mt-6 border-t border-white/[0.07] py-6 sm:py-10">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
         <div className="max-w-3xl">
           <div className="text-xs font-black uppercase tracking-[0.2em] text-amber-300">{eyebrow}</div>
           <h2 id={`${id}-heading`} className="mt-1 text-2xl font-black tracking-[-0.035em] text-white sm:text-3xl">{title}</h2>
           <p className="mt-2 max-w-2xl text-xs leading-5 text-white/55 sm:text-sm">{description}</p>
         </div>
-        <div className="text-[9px] font-black uppercase tracking-[0.14em] text-white/55">{games.length + Number(splitPreview)} games</div>
+        <a href="#game-categories" className="inline-flex min-h-11 items-center text-sm font-bold text-amber-200 hover:underline">↑ Categories</a>
       </div>
       {id === "course-games" ? (
         <DiscGolfGrid games={games} splitPreview={splitPreview} />
@@ -69,16 +69,16 @@ export default async function PlayAmplifiedPage() {
     <div className="min-h-screen overflow-x-hidden bg-[#050609] text-white">
       <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_12%_8%,rgba(34,211,238,0.09),transparent_28%),radial-gradient(circle_at_84%_14%,rgba(168,85,247,0.10),transparent_31%),linear-gradient(180deg,#050609_0%,#07080d_48%,#050609_100%)]" />
       <div className="relative mx-auto max-w-[1480px] px-4 py-3 sm:px-6 lg:px-8">
-        <header className="flex items-center justify-between gap-4 border-b border-white/[0.07] py-3">
+        <header className="flex items-center justify-between gap-2 border-b border-white/[0.07] py-3">
           <Link prefetch={false} href="/" className="min-w-0" aria-label="Play Amplified home">
-            <div className="text-[9px] font-black uppercase tracking-[0.3em] text-cyan-200/55">Play Point Systems</div>
-            <div className="mt-1 text-xl font-black tracking-[-0.035em] text-white sm:text-2xl">PLAY AMPLIFIED</div>
+            <div className="hidden text-[9px] font-black uppercase tracking-[0.3em] sm:block text-cyan-200/55">Play Point Systems</div>
+            <div className="text-base font-black tracking-[-0.035em] text-white sm:text-2xl">PLAY AMPLIFIED</div>
           </Link>
           <nav className="flex items-center gap-1 text-xs font-black text-white/65 sm:gap-2 sm:text-sm" aria-label="Play Amplified navigation">
             <GuardedActionLink href="/play/host" className="hidden rounded-full px-3 py-2 transition hover:bg-white/[0.06] hover:text-white sm:block">Host</GuardedActionLink>
             <GuardedActionLink href="/play/join" className="hidden rounded-full px-3 py-2 transition hover:bg-white/[0.06] hover:text-white sm:block">Join</GuardedActionLink>
-            <a href="#all-games" className="rounded-full px-3 py-2 transition hover:bg-white/[0.06] hover:text-white">Games</a>
-            <Link prefetch={false} href="/games" className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 transition hover:bg-white/[0.08] hover:text-white">My Games</Link>
+            <a href="#all-games" className="inline-flex min-h-11 items-center rounded-full px-2 py-2 transition hover:bg-white/[0.06] hover:text-white">Games</a>
+            <Link prefetch={false} href="/games" className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 transition hover:bg-white/[0.08] hover:text-white">My Games</Link>
           </nav>
         </header>
 
@@ -133,7 +133,7 @@ export default async function PlayAmplifiedPage() {
             <div className="border-t border-white/[0.07] pb-1 pt-10 sm:pt-14">
               <div className="text-xs font-black uppercase tracking-[0.2em] text-amber-300">Browse the full catalog</div>
               <h2 className="mt-1 text-3xl font-black tracking-[-0.04em] text-white sm:text-4xl">All games</h2>
-              <p className="mt-2 text-xs leading-5 text-white/55 sm:text-sm">Choose a game to open its correct play experience.</p>
+              <p className="mt-2 text-xs leading-5 text-white/55 sm:text-sm">Select a game to play or read the rules.</p>
             </div>
             <CatalogSection id="social-games" eyebrow="People around the table" title="Social & Cards" description="Word games, social deduction, poker, and party play." games={socialGames} />
             <CatalogSection id="course-games" eyebrow="Shot Caddy" title="Disc Golf & Putting" description="Course challenges, putting games, and backyard competition." games={discGolfGames} splitPreview={splitPreview} />
