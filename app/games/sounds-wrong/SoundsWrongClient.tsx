@@ -1,4 +1,6 @@
 "use client";
+import { GameHeading } from "../_components/GameHeading";
+import { ShareResult } from "../_components/ScoreSummary";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { RoomJoinPanel } from "../_components/RoomJoinPanel";
@@ -53,10 +55,11 @@ function Leaderboard({ game }: { game: View }) {
     <h2 className="text-2xl font-black">{game.phase === "over" ? "Final leaderboard" : "Leaderboard"}</h2>
     <ol className="space-y-2">
       {leaders.map(p => <li key={p.id} className="rounded-xl bg-black/30 p-3">
-        <div className="flex justify-between gap-4 font-bold"><span>{p.name}</span><span>{p.score ?? "—"}</span></div>
+        <div className="flex items-center justify-between gap-4 font-bold"><span>{p.name}{p.id === game.me.id ? " · You" : ""}</span><span className="text-2xl font-black tabular-nums text-amber-200">{p.score ?? "—"}</span></div>
         {p.correct !== undefined && <p className="text-sm text-white/75">{p.correct} correct · {p.first} first-clue · {p.wins} humor wins · {p.humor} votes received</p>}
       </li>)}
     </ol>
+    {game.phase === "over" && <ShareResult title="Sounds Wrong!" result={leaders.map(p => p.name + " · " + (p.score ?? "—")).join("\n")} />}
     {game.phase === "over" && awards.map(([label, key]) => {
       const high = Math.max(0, ...leaders.map(p => p[key] ?? 0));
       return (key === "score" || high > 0) && <p key={label}><strong>{label}</strong> · {leaders.filter(p => p[key] === high).map(p => p.name).join(" & ")}</p>;
@@ -240,12 +243,8 @@ export function SoundsWrongClient() {
   return (
     <main className="mx-auto min-w-0 max-w-2xl space-y-4 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 text-white [overflow-wrap:anywhere]">
       <Link className="inline-flex min-h-11 items-center text-sm font-bold text-[#C8A5F4]" href="/play-amplified/games/sounds-wrong">← Back to game details</Link>
-      <header className="relative overflow-hidden rounded-[30px] border border-[#C8A5F4]/25 bg-[#20152F] p-5 sm:p-7">
-        <span aria-hidden="true" className="pointer-events-none absolute -right-2 -top-12 rotate-12 text-[12rem] font-black text-[#C8A5F4]/10">?</span>
-        <h1 className="relative text-4xl font-black tracking-tight text-[#FFD047] sm:text-6xl">SOUNDS WRONG!</h1>
-        <p className="relative mt-2 font-bold text-[#C8A5F4]">It’s not what you’re thinking.</p>
-        <p className="relative mt-1 text-white/80">Suspicious clues. Innocent answers.</p>
-      </header>
+      <GameHeading gameId="sounds-wrong" title="Sounds Wrong!" compact={Boolean(credentials)} />
+      {!credentials && <p className="font-bold text-[#C8A5F4]">Suspicious clues. Innocent answers.</p>}
       <PhoneGameRules game="sounds-wrong" />
       {error && <p role="alert" className="rounded-xl bg-rose-950 p-3">{error}</p>}
       {connection && <p role="status" className="rounded-xl bg-amber-950 p-3">{connection}</p>}
@@ -295,7 +294,7 @@ export function SoundsWrongClient() {
             </div>
             {game.phase === "guess" && <>
               <p className="text-sm">{creative ? "Write a funny alternative" : `Clue ${game.clue + 1} of 3 · ${quick ? 3 : 3 - game.clue} points available`}</p>
-              <p>{game.submitted} submitted this clue</p>
+              <p role="status" className="text-sm font-bold text-white/85">{game.submitted} submitted this clue</p>
             </>}
             {game.clues.map((clue, index) => <p className={index === game.clue ? "rounded-2xl bg-[#FFD047] p-4 text-2xl font-black text-[#20152F]" : "rounded-2xl bg-black/30 p-3 text-white/80"} key={clue}>{clue}</p>)}
             {game.phase === "guess" && game.me.plays && (game.me.correct ?

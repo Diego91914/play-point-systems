@@ -36,7 +36,8 @@ describe("Play Amplified navigation roles", () => {
     expect(library).toContain('href="/play-amplified"');
     expect(library).toContain('import { GameCoverArt } from "@/app/play-amplified/GameCoverArt"');
     expect(library).toContain("<GameCoverArt gameId={game.id} />");
-    expect(library).toContain("Visual covers identify each game at a glance.");
+    expect(library).toContain("<LibraryShelf items=");
+    expect(library.indexOf("<LibraryShelf")).toBeLessThan(library.indexOf("<GamesAccountBar"));
     expect(library).not.toContain("StorefrontLane");
     expect(library).not.toContain("getStorefrontOffer");
     expect(library).not.toContain("Explore & buy");

@@ -1,3 +1,4 @@
+import { DiscGolfGrid } from "./DiscGolfGrid";
 import { cookies } from "next/headers";
 import { GAMES_SESSION_COOKIE, isPrivilegedGamesSession, verifyGamesSessionToken } from "@/lib/play-point-core/games-session";
 import { SplitHappensTile } from "./SplitHappensTile";
@@ -41,19 +42,22 @@ function CatalogSection({ id, eyebrow, title, description, games, splitPreview =
 }) {
   if (!games.length) return null;
   return (
-    <section id={id} aria-labelledby={`${id}-heading`} className="scroll-mt-6 border-t border-white/[0.07] py-10 sm:py-14">
-      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <section id={id} aria-labelledby={`${id}-heading`} className="scroll-mt-6 border-t border-white/[0.07] py-6 sm:py-10">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
         <div className="max-w-3xl">
-          <div className="text-[9px] font-black uppercase tracking-[0.2em] text-white/55">{eyebrow}</div>
+          <div className="text-xs font-black uppercase tracking-[0.2em] text-amber-300">{eyebrow}</div>
           <h2 id={`${id}-heading`} className="mt-1 text-2xl font-black tracking-[-0.035em] text-white sm:text-3xl">{title}</h2>
           <p className="mt-2 max-w-2xl text-xs leading-5 text-white/55 sm:text-sm">{description}</p>
         </div>
-        <div className="text-[9px] font-black uppercase tracking-[0.14em] text-white/55">{games.length + Number(splitPreview)} games</div>
+        <a href="#game-categories" className="inline-flex min-h-11 items-center text-sm font-bold text-amber-200 hover:underline">↑ Categories</a>
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {splitPreview && <SplitHappensTile />}
-        {games.map((game) => <GameGridCard key={game.id} game={game} />)}
-      </div>
+      {id === "course-games" ? (
+        <DiscGolfGrid games={games} splitPreview={splitPreview} />
+      ) : (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {games.map((game) => <GameGridCard key={game.id} game={game} />)}
+        </div>
+      )}
     </section>
   );
 }
@@ -65,16 +69,16 @@ export default async function PlayAmplifiedPage() {
     <div className="min-h-screen overflow-x-hidden bg-[#050609] text-white">
       <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_12%_8%,rgba(34,211,238,0.09),transparent_28%),radial-gradient(circle_at_84%_14%,rgba(168,85,247,0.10),transparent_31%),linear-gradient(180deg,#050609_0%,#07080d_48%,#050609_100%)]" />
       <div className="relative mx-auto max-w-[1480px] px-4 py-3 sm:px-6 lg:px-8">
-        <header className="flex items-center justify-between gap-4 border-b border-white/[0.07] py-3">
+        <header className="flex items-center justify-between gap-2 border-b border-white/[0.07] py-3">
           <Link prefetch={false} href="/" className="min-w-0" aria-label="Play Amplified home">
-            <div className="text-[9px] font-black uppercase tracking-[0.3em] text-cyan-200/55">Play Point Systems</div>
-            <div className="mt-1 text-xl font-black tracking-[-0.035em] text-white sm:text-2xl">PLAY AMPLIFIED</div>
+            <div className="hidden text-[9px] font-black uppercase tracking-[0.3em] sm:block text-cyan-200/55">Play Point Systems</div>
+            <div className="text-base font-black tracking-[-0.035em] text-white sm:text-2xl">PLAY AMPLIFIED</div>
           </Link>
           <nav className="flex items-center gap-1 text-xs font-black text-white/65 sm:gap-2 sm:text-sm" aria-label="Play Amplified navigation">
             <GuardedActionLink href="/play/host" className="hidden rounded-full px-3 py-2 transition hover:bg-white/[0.06] hover:text-white sm:block">Host</GuardedActionLink>
             <GuardedActionLink href="/play/join" className="hidden rounded-full px-3 py-2 transition hover:bg-white/[0.06] hover:text-white sm:block">Join</GuardedActionLink>
-            <a href="#all-games" className="rounded-full px-3 py-2 transition hover:bg-white/[0.06] hover:text-white">Games</a>
-            <Link prefetch={false} href="/games" className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 transition hover:bg-white/[0.08] hover:text-white">My Games</Link>
+            <a href="#all-games" className="inline-flex min-h-11 items-center rounded-full px-2 py-2 transition hover:bg-white/[0.06] hover:text-white">Games</a>
+            <Link prefetch={false} href="/games" className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-white/10 bg-white/[0.04] px-3 py-2 transition hover:bg-white/[0.08] hover:text-white">My Games</Link>
           </nav>
         </header>
 
@@ -82,7 +86,7 @@ export default async function PlayAmplifiedPage() {
           <section className="pb-7 pt-7 sm:pb-9 sm:pt-10">
             <div className="text-[9px] font-black uppercase tracking-[0.24em] text-cyan-100/55">Phones in the game. People in the moment.</div>
             <h1 className="mt-3 max-w-4xl font-[var(--font-display)] text-4xl font-extrabold leading-[0.98] tracking-[-0.05em] text-white sm:text-6xl">
-              Play together. <span className="bg-gradient-to-r from-cyan-200 via-white to-violet-200 bg-clip-text text-transparent">Stay in the moment.</span>
+              Play together. <span className="bg-gradient-to-r from-amber-200 via-amber-300 to-orange-300 bg-clip-text text-transparent">Stay in the moment.</span>
             </h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-white/60 sm:text-base">Disc golf, trivia, social games, and interactive adventures for the people already in the room.</p>
             <div className="mt-5 flex flex-wrap gap-2.5">
@@ -96,7 +100,7 @@ export default async function PlayAmplifiedPage() {
           <section id="game-categories" aria-labelledby="game-categories-heading" className="scroll-mt-6 py-8 sm:py-10">
             <div className="mb-4 flex items-end justify-between gap-3">
               <div>
-                <div className="text-[9px] font-black uppercase tracking-[0.2em] text-white/55">Explore our games</div>
+                <div className="text-xs font-black uppercase tracking-[0.2em] text-amber-300">Explore our games</div>
                 <h2 id="game-categories-heading" className="mt-1 text-2xl font-black tracking-[-0.03em] text-white sm:text-3xl">Find your kind of play</h2>
               </div>
               <a href="#all-games" className="shrink-0 rounded-full border border-white/10 px-3 py-2 text-[9px] font-black uppercase tracking-[0.12em] text-white/65 transition hover:bg-white/[0.06] hover:text-white">View all</a>
@@ -112,11 +116,11 @@ export default async function PlayAmplifiedPage() {
 
           <section aria-labelledby="featured-games-heading" className="border-t border-white/[0.07] py-9 sm:py-12">
             <div className="mb-4 max-w-3xl">
-              <div className="text-[9px] font-black uppercase tracking-[0.2em] text-cyan-100/55">A few ways to play</div>
+              <div className="text-xs font-black uppercase tracking-[0.2em] text-amber-300">A few ways to play</div>
               <h2 id="featured-games-heading" className="mt-1 text-2xl font-black tracking-[-0.035em] text-white sm:text-3xl">Featured games</h2>
               <p className="mt-2 text-xs leading-5 text-white/55 sm:text-sm">A rotating mix from across the Play Amplified library.</p>
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
               {splitPreview && <SplitHappensTile />}
               {featuredGames.map((game) => game.status === "live"
                 ? <FeaturedGamePreviewCard key={game.id} game={game} />
@@ -127,12 +131,12 @@ export default async function PlayAmplifiedPage() {
 
           <div id="all-games" className="scroll-mt-6">
             <div className="border-t border-white/[0.07] pb-1 pt-10 sm:pt-14">
-              <div className="text-[9px] font-black uppercase tracking-[0.2em] text-cyan-100/55">Browse the full catalog</div>
+              <div className="text-xs font-black uppercase tracking-[0.2em] text-amber-300">Browse the full catalog</div>
               <h2 className="mt-1 text-3xl font-black tracking-[-0.04em] text-white sm:text-4xl">All games</h2>
-              <p className="mt-2 text-xs leading-5 text-white/55 sm:text-sm">Choose a game to open its correct play experience.</p>
+              <p className="mt-2 text-xs leading-5 text-white/55 sm:text-sm">Select a game to play or read the rules.</p>
             </div>
             <CatalogSection id="social-games" eyebrow="People around the table" title="Social & Cards" description="Word games, social deduction, poker, and party play." games={socialGames} />
-            <CatalogSection id="course-games" eyebrow="Real play amplified" title="Disc Golf & Putting" description="Course challenges, putting games, and backyard competition." games={discGolfGames} splitPreview={splitPreview} />
+            <CatalogSection id="course-games" eyebrow="Shot Caddy" title="Disc Golf & Putting" description="Course challenges, putting games, and backyard competition." games={discGolfGames} splitPreview={splitPreview} />
             <CatalogSection id="adventure-games" eyebrow="Your story keeps moving" title="Mystery & Adventure" description="Uncover a case or step into an ongoing fantasy Chronicle." games={mysteryAdventureGames} />
             <CatalogSection id="trivia-games" eyebrow="Questions become competition" title="Trivia" description="Teams, wagers, pacing, and a live room turn questions into a game show." games={triviaGames} />
           </div>
@@ -161,7 +165,7 @@ export default async function PlayAmplifiedPage() {
           </section>
 
           <section className="border-t border-white/[0.07] py-8 text-center">
-            <div className="text-[9px] font-black uppercase tracking-[0.2em] text-white/55">Play Amplified library</div>
+            <div className="text-xs font-black uppercase tracking-[0.2em] text-amber-300">Play Amplified library</div>
             <div className="mt-2 text-xl font-black text-white">{FINISHED_GAME_FORMATS.length} playable formats — and growing.</div>
           </section>
         </main>

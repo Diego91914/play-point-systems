@@ -1,4 +1,5 @@
 "use client";
+import { GameHeading } from "../_components/GameHeading";
 import { saveBrowserGameSession } from "../_components/browser-session-store";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -317,12 +318,11 @@ export function HoldemClient() {
       <section className="px-5 py-10 sm:px-8 lg:px-10 lg:py-16">
         <div className="mx-auto max-w-6xl">
           <div className="max-w-4xl">
-            <div className="inline-flex rounded-full border border-emerald-300/20 bg-emerald-300/10 px-4 py-2 text-[11px] font-bold uppercase tracking-[0.28em] text-emerald-100">Play Point Games · MVP</div>
-            <h1 className="marketing-headline mt-6 lg:text-7xl">Texas Hold&apos;em. Everyone&apos;s phone is their seat.</h1>
-            <p className="mt-5 max-w-3xl text-lg leading-8 text-white/74">No cards. No chips. No dealer mistakes. Create a private table, let everyone scan or enter the room code, and play face-to-face with virtual chips.</p>
+            <GameHeading gameId="phone-holdem" title="Phone Hold’em" />
+            <p className="mt-3 text-base leading-6 text-white/80">Play Texas Hold’em face-to-face with virtual chips. Each player uses a phone for their private hand.</p>
           </div>
 
-          <div className="mt-10 grid gap-6 lg:grid-cols-2">
+          <div className="mt-5 grid gap-4 lg:grid-cols-2">
             <div className="rounded-[30px] border border-emerald-300/15 bg-emerald-300/[0.06] p-6">
               <div className="text-xs font-bold uppercase tracking-[0.2em] text-emerald-100/70">Host a table</div>
               <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" maxLength={24} className="mt-5 w-full rounded-2xl border border-white/15 bg-black/25 px-4 py-3 text-white outline-none focus:border-emerald-300/60" />

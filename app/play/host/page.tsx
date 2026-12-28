@@ -1,3 +1,4 @@
+import { IllustratedCover } from "@/app/play-amplified/IllustratedCover";
 import Link from "next/link";
 import { SiteShell } from "@/app/components/SiteShell";
 import { MASTER_GAME_CATALOG, withWolfDoubles, type MasterGameLane } from "@/lib/play-point-core/master-game-catalog";
@@ -57,19 +58,22 @@ export default function HostGamePage() {
                 </div>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {category.games.map((game) => (
-                    <Link key={game.id} data-host-game={game.id} data-hosting-mode={getGameHostingMode(game.id)} href={game.launchHref} className="rounded-[24px] border border-white/10 bg-white/[0.035] p-5 transition hover:-translate-y-0.5 hover:border-cyan-200/25 hover:bg-white/[0.055]">
-                      <div className="flex items-center justify-between gap-3">
+                    <Link key={game.id} data-host-game={game.id} data-hosting-mode={getGameHostingMode(game.id)} href={game.launchHref} className="flex min-w-0 flex-col rounded-[24px] border border-white/10 bg-white/[0.035] p-4 transition hover:-translate-y-0.5 hover:border-cyan-200/25 hover:bg-white/[0.055]">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="text-[10px] font-black uppercase tracking-[0.18em] text-cyan-100/60">{game.parentTitle ?? game.family}</div>
-                        <span className={`shrink-0 rounded-full border px-2.5 py-1 text-[8px] font-black uppercase tracking-[0.12em] ${game.status === "live" ? "border-emerald-200/20 bg-emerald-300/[0.08] text-emerald-100" : "border-amber-200/20 bg-amber-300/[0.08] text-amber-100"}`}>
+                        <span className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.12em] ${game.status === "live" ? "border-emerald-200/20 bg-emerald-300/[0.08] text-emerald-100" : "border-amber-200/20 bg-amber-300/[0.08] text-amber-100"}`}>
                           {game.status === "live" ? "Playable" : "Preview · Testing"}
                         </span>
                       </div>
-                      <div className="mt-2 text-xl font-black text-white">{displayHostGameTitle(game)}</div>
-                      <div className="mt-2 inline-flex rounded-full border border-cyan-200/15 bg-cyan-300/[0.05] px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.12em] text-cyan-100/70">
+                      <div className="my-3 flex items-center gap-3">
+                        <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl"><IllustratedCover gameId={game.id} /></div>
+                        <div className="min-w-0 text-xl font-black leading-tight text-white [overflow-wrap:anywhere]">{displayHostGameTitle(game)}</div>
+                      </div>
+                      <div className="self-start inline-flex rounded-full border border-cyan-200/15 bg-cyan-300/[0.05] px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.12em] text-cyan-100/70">
                         {getGameHostingMode(game.id) === "shared-room" ? "Guests join by code / QR" : "Dedicated game setup"}
                       </div>
                       <p className="mt-3 text-sm leading-6 text-white/60">{game.description}</p>
-                      <div className="mt-4 text-sm font-black text-cyan-100">{game.status === "live" ? "Set up and host →" : "Open preview setup →"}</div>
+                      <div className="mt-auto pt-4 text-sm font-black text-amber-200">{game.status === "live" ? "Set up and host →" : "Open preview setup →"}</div>
                     </Link>
                   ))}
                 </div>

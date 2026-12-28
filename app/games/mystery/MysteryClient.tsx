@@ -1,5 +1,6 @@
 "use client";
 
+import { GameHeading } from "../_components/GameHeading";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RoomJoinPanel } from "@/app/games/_components/RoomJoinPanel";
 import { saveMysterySession, useMysterySession, type MysterySession } from "./useMysterySession";
@@ -220,18 +221,17 @@ export function MysteryClient() {
 
   if (!game) {
     return (
-      <main className="px-5 py-10 sm:px-8">
-        <div className="mx-auto max-w-xl rounded-[32px] border border-rose-300/20 bg-rose-300/[.05] p-7">
-          <div className="text-xs font-black uppercase tracking-[.24em] text-rose-200">Play Amplified · Phone Mystery</div>
-          <h1 className="mt-3 text-5xl font-black tracking-tight text-white">Last Call</h1>
+      <main className="px-4 py-5 sm:px-8">
+        <div className="mx-auto max-w-xl rounded-[32px] border border-rose-300/20 bg-rose-300/[.05] p-4 sm:p-7">
+          <GameHeading gameId="last-call" title="Last Call" />
           <p className="mt-3 text-lg font-bold text-white/80">Murder at Blackwood House</p>
           <p className="mt-4 leading-7 text-white/60">The phone is the brain and guide. You do the questioning, bluffing, accusing, and solving face-to-face.</p>
           <div className="mt-5 rounded-2xl border border-white/10 bg-black/20 p-4 text-sm leading-6 text-white/55">4–8 players · No required note-taking · One host creates the room · Everyone else joins by code or QR</div>
           <p className="mt-4 rounded-2xl border border-amber-200/15 bg-amber-200/[.04] p-4 text-sm leading-6 text-amber-100/75">Hosting requires a signed-in account authorized to host Last Call. Guests can join with a name and room code without creating an account.</p>
-          <input className="mt-6 w-full rounded-2xl border border-white/15 bg-black/30 px-4 py-4 text-lg text-white" placeholder="Your first name" value={name} onChange={e => setName(e.target.value)} />
+          <input className="mt-6 w-full rounded-2xl border border-white/15 bg-black/30 px-4 py-4 text-lg text-white" aria-label="Your first name" autoComplete="given-name" placeholder="Your first name" value={name} onChange={e => setName(e.target.value)} />
           {!validCode && <button disabled={busy} onClick={() => open("create")} className="mt-3 w-full rounded-2xl bg-rose-200 px-5 py-4 font-black text-slate-950 disabled:opacity-40">CREATE MYSTERY</button>}
-          {!validCode && <div className="my-5 text-center text-xs font-black uppercase tracking-widest text-white/35">or join a room</div>}
-          <input className={`${validCode ? "mt-3" : ""} w-full rounded-2xl border border-white/15 bg-black/30 px-4 py-4 text-center text-xl font-black uppercase tracking-[.3em] text-white`} placeholder="ROOM CODE" value={code} onChange={e => setCode(e.target.value.toUpperCase().replace(/[^A-Z2-9]/g, "").slice(0, 6))} />
+          {!validCode && <div className="my-5 text-center text-xs font-black uppercase tracking-widest text-white/70">or join a room</div>}
+          <input className={`${validCode ? "mt-3" : ""} w-full rounded-2xl border border-white/15 bg-black/30 px-4 py-4 text-center text-xl font-black uppercase tracking-[.3em] text-white`} aria-label="Room code" autoCapitalize="characters" spellCheck={false} placeholder="ROOM CODE" value={code} onChange={e => setCode(e.target.value.toUpperCase().replace(/[^A-Z2-9]/g, "").slice(0, 6))} />
           <button disabled={busy || !validCode} onClick={() => open("join")} className="mt-3 w-full rounded-2xl border border-white/15 px-5 py-4 font-black text-white disabled:opacity-40">JOIN MYSTERY</button>
           {error && <p className="mt-4 text-sm text-rose-200">{error}</p>}
         </div>
@@ -245,7 +245,7 @@ export function MysteryClient() {
         <header className="flex items-center justify-between gap-4">
           <div>
             <div className="text-xs font-black uppercase tracking-[.2em] text-rose-200">Last Call · Murder at Blackwood House</div>
-            <div className="mt-1 text-sm text-white/50">Room <b className="text-white">{game.code}</b></div>
+            <div className="mt-1 text-sm text-white/75">Room <b className="text-white">{game.code}</b></div>
           </div>
           <div className="text-right text-xs font-black uppercase tracking-widest text-white/40">{game.status.replace("-", " ")}</div>
         </header>
@@ -291,7 +291,7 @@ export function MysteryClient() {
 
         {!showBriefing && game.status !== "lobby" && game.me.role && game.status !== "reveal" && (
           <section className={`mt-5 rounded-[28px] border p-6 ${game.me.role.isMurderer ? "border-rose-300/35 bg-rose-300/[.08]" : "border-amber-200/15 bg-amber-200/[.05]"}`}>
-            <div className="text-[10px] font-black uppercase tracking-[.24em] text-white/45">Your character · private</div>
+            <div className="text-[10px] font-black uppercase tracking-[.24em] text-white/70">Your character · private</div>
             <h2 className="mt-2 text-2xl font-black text-white">{game.me.role.title}</h2>
             <p className="mt-2 text-sm leading-6 text-white/65">{game.me.role.publicBio}</p>
             {game.me.role.isMurderer && <div className="mt-4 rounded-2xl border border-rose-300/25 bg-rose-300/10 px-4 py-3 text-sm font-black text-rose-100">YOU ARE THE MURDERER. Protect your cover story.</div>}
@@ -315,10 +315,10 @@ export function MysteryClient() {
           <section className="mt-5 rounded-[28px] border border-cyan-300/20 bg-cyan-300/[.05] p-6">
             <div className="text-xs font-black uppercase tracking-[.2em] text-cyan-200">Your turn to investigate</div>
             <h3 className="mt-2 text-3xl font-black text-white">Choose a person. Choose a question.</h3>
-            <p className="mt-2 text-sm text-white/45">Your phone surfaces up to six questions that matter at this stage. Later rounds reopen timelines, contradictions, routes, and motive pressure.</p>
+            <p className="mt-2 text-sm text-white/70">Your phone surfaces up to six questions that matter at this stage. Later rounds reopen timelines, contradictions, routes, and motive pressure.</p>
             <div className="mt-5 grid gap-2 sm:grid-cols-2">{otherPlayers.map(player => <button key={player.id} onClick={() => { setTargetId(player.id); setQuestionId(""); }} className={`rounded-2xl border px-4 py-4 text-left font-black ${targetId === player.id ? "border-cyan-300/50 bg-cyan-300/15 text-white" : "border-white/10 bg-black/20 text-white/70"}`}>{player.name}</button>)}</div>
             {targetId && <div className="mt-5 grid gap-2">{game.questions.map(question => <button key={question.id} onClick={() => setQuestionId(question.id)} className={`rounded-2xl border px-4 py-4 text-left text-sm font-bold ${questionId === question.id ? "border-amber-200/45 bg-amber-200/10 text-white" : "border-white/10 bg-black/20 text-white/70"}`}>{question.label}</button>)}</div>}
-            {targetId && game.questions.length === 0 && <p className="mt-4 text-sm text-white/45">Loading the best available questions for this suspect…</p>}
+            {targetId && game.questions.length === 0 && <p className="mt-4 text-sm text-white/70">Loading the best available questions for this suspect…</p>}
             <button disabled={busy || !targetId || !questionId} onClick={() => act("ask", { targetId, questionId })} className="mt-5 w-full rounded-2xl bg-cyan-200 px-4 py-4 font-black text-slate-950 disabled:opacity-40">ASK THE QUESTION</button>
           </section>
         )}
@@ -327,13 +327,13 @@ export function MysteryClient() {
           <section className="mt-5 rounded-[28px] border border-white/10 bg-white/[.035] p-7 text-center">
             <div className="text-xs font-black uppercase tracking-widest text-white/40">Investigator up</div>
             <div className="mt-2 text-3xl font-black text-white">{game.currentQuestioner?.name}</div>
-            <p className="mt-2 text-sm text-white/50">Their phone is guiding the next question.</p>
+            <p className="mt-2 text-sm text-white/75">Their phone is guiding the next question.</p>
           </section>
         )}
 
         {!showBriefing && game.status === "interrogation" && game.pendingQuestion && (
           <section className={`mt-5 rounded-[28px] border p-6 ${game.pendingQuestion.isTarget ? "border-amber-200/30 bg-amber-200/[.07]" : "border-white/10 bg-white/[.035]"}`}>
-            <div className="text-xs font-black uppercase tracking-[.2em] text-white/45">{game.pendingQuestion.questioner} asks {game.pendingQuestion.target}</div>
+            <div className="text-xs font-black uppercase tracking-[.2em] text-white/70">{game.pendingQuestion.questioner} asks {game.pendingQuestion.target}</div>
             <h3 className="mt-3 text-2xl font-black text-white">“{game.pendingQuestion.questionLabel}”</h3>
             {game.pendingQuestion.isTarget && game.pendingQuestion.answerPrompt ? <>
               <div className="mt-5 rounded-2xl border border-emerald-300/20 bg-emerald-300/10 p-4">
@@ -389,11 +389,11 @@ export function MysteryClient() {
 
               <div className="mt-6">
                 <div className="flex items-end justify-between gap-3"><div><div className="text-[10px] font-black uppercase tracking-[.2em] text-white/40">5 · What proves it?</div><div className="mt-1 text-sm font-black text-white">Choose 2–4 connections from your private Case File.</div></div><div className="text-xs font-black text-amber-100">{supportIds.length}/4</div></div>
-                <div className="mt-3 grid gap-2">{caseState.privateLeads.map(lead => <button key={lead.id} onClick={() => toggleSupport(lead.id)} className={`rounded-2xl border p-4 text-left ${supportIds.includes(lead.id) ? "border-amber-200/45 bg-amber-200/10" : "border-white/10 bg-black/20"}`}><div className="flex items-center justify-between gap-3"><div className="text-sm font-black text-white">{lead.title}</div><div className="text-[9px] font-black uppercase tracking-widest text-white/35">{lead.source === "personal-discovery" ? "Connection made" : lead.source === "private-clue" ? "Private clue" : "Suspicious"}</div></div><p className="mt-1 text-xs leading-5 text-white/55">{lead.text}</p></button>)}</div>
-                {!caseState.privateLeads.length && <p className="mt-3 text-sm text-white/45">Your Case File is resolving the final connections. Keep this screen open.</p>}
+                <div className="mt-3 grid gap-2">{caseState.privateLeads.map(lead => <button key={lead.id} onClick={() => toggleSupport(lead.id)} className={`rounded-2xl border p-4 text-left ${supportIds.includes(lead.id) ? "border-amber-200/45 bg-amber-200/10" : "border-white/10 bg-black/20"}`}><div className="flex items-center justify-between gap-3"><div className="text-sm font-black text-white">{lead.title}</div><div className="text-[9px] font-black uppercase tracking-widest text-white/70">{lead.source === "personal-discovery" ? "Connection made" : lead.source === "private-clue" ? "Private clue" : "Suspicious"}</div></div><p className="mt-1 text-xs leading-5 text-white/55">{lead.text}</p></button>)}</div>
+                {!caseState.privateLeads.length && <p className="mt-3 text-sm text-white/70">Your Case File is resolving the final connections. Keep this screen open.</p>}
               </div>
 
-              <div className="mt-6 rounded-2xl border border-white/10 bg-black/25 p-4 text-xs leading-5 text-white/45">Conviction standard: the correct suspect, a strong overall theory, and at least two supporting links that actually fit the case.</div>
+              <div className="mt-6 rounded-2xl border border-white/10 bg-black/25 p-4 text-xs leading-5 text-white/70">Conviction standard: the correct suspect, a strong overall theory, and at least two supporting links that actually fit the case.</div>
               <button disabled={busy || !readyToLock} onClick={submitCase} className="mt-4 w-full rounded-2xl bg-amber-200 px-4 py-4 font-black text-slate-950 disabled:opacity-40">LOCK MY CASE</button>
             </>}
           </section>
@@ -414,10 +414,10 @@ export function MysteryClient() {
 
             <div className="mt-7">
               <div className="text-[10px] font-black uppercase tracking-[.2em] text-white/40">How everyone did</div>
-              <div className="mt-3 space-y-2">{caseState.reveal.standings.map((row, index) => <div key={row.playerId} className={`flex items-center justify-between gap-4 rounded-2xl border p-4 ${row.isMurderer ? "border-rose-300/20 bg-rose-300/[.06]" : "border-white/10 bg-black/20"}`}><div><div className="text-sm font-black text-white">{row.isMurderer ? "☠ " : `${index + 1}. `}{row.name}</div><div className="mt-1 text-xs text-white/45">{row.isMurderer ? "The murderer" : row.convicted ? "Valid conviction" : "Case did not clear conviction"}</div></div>{!row.isMurderer && <div className="text-right"><div className="text-xl font-black text-white">{row.score}/12</div><div className="text-[10px] text-white/40">{row.supportCorrect} support links</div></div>}</div>)}</div>
+              <div className="mt-3 space-y-2">{caseState.reveal.standings.map((row, index) => <div key={row.playerId} className={`flex items-center justify-between gap-4 rounded-2xl border p-4 ${row.isMurderer ? "border-rose-300/20 bg-rose-300/[.06]" : "border-white/10 bg-black/20"}`}><div><div className="text-sm font-black text-white">{row.isMurderer ? "☠ " : `${index + 1}. `}{row.name}</div><div className="mt-1 text-xs text-white/70">{row.isMurderer ? "The murderer" : row.convicted ? "Valid conviction" : "Case did not clear conviction"}</div></div>{!row.isMurderer && <div className="text-right"><div className="text-xl font-black text-white">{row.score}/12</div><div className="text-[10px] text-white/40">{row.supportCorrect} support links</div></div>}</div>)}</div>
             </div>
 
-            {caseState.mySubmission && !caseState.isMurderer && <div className="mt-6 rounded-2xl border border-cyan-300/15 bg-cyan-300/[.05] p-4 text-center"><div className="text-[10px] font-black uppercase tracking-widest text-cyan-100">Your case</div><div className="mt-1 text-2xl font-black text-white">{caseState.mySubmission.score}/12</div><div className="mt-1 text-xs text-white/50">{caseState.mySubmission.convicted ? "You reached the conviction standard." : "You had pieces of it, but not enough for conviction."}</div></div>}
+            {caseState.mySubmission && !caseState.isMurderer && <div className="mt-6 rounded-2xl border border-cyan-300/15 bg-cyan-300/[.05] p-4 text-center"><div className="text-[10px] font-black uppercase tracking-widest text-cyan-100">Your case</div><div className="mt-1 text-2xl font-black text-white">{caseState.mySubmission.score}/12</div><div className="mt-1 text-xs text-white/75">{caseState.mySubmission.convicted ? "You reached the conviction standard." : "You had pieces of it, but not enough for conviction."}</div></div>}
             {caseState.isMurderer && <div className="mt-6 rounded-2xl border border-rose-300/20 bg-rose-300/[.06] p-4 text-center text-sm font-black text-rose-100">{caseState.reveal.murdererWins ? "YOU GOT AWAY WITH IT." : `THE CASE BROKE YOUR COVER. ${caseState.reveal.winner?.name ?? "The room"} put the pieces together.`}</div>}
 
             {game.me.isHost && <button disabled={busy} onClick={() => act("restart")} className="mt-7 w-full rounded-2xl border border-white/15 bg-white/[.06] px-4 py-4 font-black text-white disabled:opacity-40">PLAY AGAIN</button>}

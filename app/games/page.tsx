@@ -1,3 +1,4 @@
+import { LibraryShelf } from "./_components/LibraryShelf";
 import { SplitHappensTile } from "@/app/play-amplified/SplitHappensTile";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -87,34 +88,25 @@ const LIBRARY_GROUP_BY_MEMBER = new Map<string, LibraryProductGroup>(
 
 function GameCard({ game }: { game: LibraryEntry }) {
   return (
-    <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-[24px] border border-white/10 bg-[linear-gradient(145deg,rgba(255,255,255,0.065),rgba(255,255,255,0.022))] p-4 shadow-[0_18px_55px_rgba(0,0,0,0.18)] transition duration-300 hover:-translate-y-0.5 hover:border-white/20 sm:p-5">
-      <div className="flex min-w-0 items-start gap-4">
-        <div className="h-24 w-24 shrink-0 overflow-hidden rounded-[18px] border border-white/10 bg-black/25 sm:h-28 sm:w-28">
-          <GameCoverArt gameId={game.id} />
-        </div>
-
-        <div className="flex min-w-0 flex-1 flex-col items-start">
-          <div className="text-[10px] font-black uppercase leading-4 tracking-[0.13em] text-cyan-100/70">
-            {game.parentTitle ?? game.family}
-          </div>
-          <h3 className="mt-2 max-w-full break-words text-xl font-black leading-tight tracking-tight text-white">
-            {game.title}
-          </h3>
-          <span className="mt-2 rounded-full border border-emerald-200/25 bg-emerald-300/10 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.12em] text-emerald-100">
-            Owned
-          </span>
-        </div>
+    <a href={game.launchHref} aria-label={`Play ${game.title}`}
+      className="group flex min-w-0 items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.045] p-2.5 transition-colors hover:border-amber-200/50 hover:bg-white/[0.08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300">
+      <div className="h-24 w-24 shrink-0 overflow-hidden rounded-xl">
+        <GameCoverArt gameId={game.id} />
       </div>
-
-      <p className="mt-3 line-clamp-2 text-sm leading-5 text-white/70">
-        {game.description}
-      </p>
-
-      <a href={game.launchHref} className="mt-auto mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-emerald-300/30 bg-emerald-400/12 px-4 py-2.5 text-center text-sm font-black text-emerald-50 transition hover:border-emerald-200/50 hover:bg-emerald-400/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300">
-        Play now →
-      </a>
-    </article>
+      <div className="flex min-w-0 flex-col items-start">
+        <h3 className="text-lg font-black leading-tight tracking-tight text-white [overflow-wrap:anywhere]">{game.title}</h3>
+        <p className="mt-1 line-clamp-2 text-sm leading-5 text-white/75">{game.description}</p>
+        <span className="mt-2 text-sm font-bold text-amber-200 group-hover:underline">{game.status === "live" ? "Play now →" : "Play preview →"}</span>
+      </div>
+    </a>
   );
+}
+
+function categoryFor(game: LibraryEntry) {
+  if (game.id === "last-call" || game.lane === "adventure") return "Adventure";
+  if (game.lane === "social") return "Social & Cards";
+  if (game.lane === "trivia") return "Trivia";
+  return "Disc golf";
 }
 
 export default async function GamesPage({
@@ -167,62 +159,44 @@ export default async function GamesPage({
   return (
     <SiteShell current="games" variant="play-amplified">
       <GameAtmosphere variant="library">
-        <section className="px-5 pb-8 pt-8 sm:px-8 sm:pb-10 sm:pt-10 lg:px-10 lg:pb-12 lg:pt-12">
-          <div className="mx-auto max-w-6xl">
-            <GamesAccountBar email={claims.email} founder={founder} />
-
-            <div className="mt-7 grid gap-6 lg:grid-cols-[1.15fr_0.85fr] lg:items-end">
-              <div>
-                <div className="inline-flex rounded-full border border-amber-200/20 bg-amber-300/10 px-4 py-2 text-[11px] font-black uppercase tracking-[0.26em] text-amber-100">Play Amplified</div>
-                <h1 className="marketing-headline mt-4 lg:text-7xl">My Games.</h1>
-                <p className="mt-4 max-w-3xl text-base leading-7 text-white/68 sm:text-lg sm:leading-8">
-                  Your library is built to launch, not browse. Pick the experience and get into the game.
-                </p>
+        <section id="ready-to-play" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-5 sm:px-8">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="text-[11px] font-bold uppercase tracking-wide text-amber-200">
+                {fullAccess ? `${founder ? "Founder" : "Builder"} · All Access` : "Your library"}
               </div>
-
-              <aside className="rounded-[26px] border border-cyan-300/15 bg-cyan-300/[0.06] p-5 backdrop-blur-sm">
-                <div className="text-[11px] font-black uppercase tracking-[0.2em] text-cyan-100/60">Your library</div>
-                <div className="mt-2 text-2xl font-black text-white sm:text-3xl">{fullAccess ? `${founder ? "Founder" : "Builder"} · All Access` : `${ownedGames.length} owned ${ownedGames.length === 1 ? "game" : "games"}`}</div>
-                <p className="mt-2 text-sm leading-6 text-white/55">Visual covers identify each game at a glance. Every owned title has one direct Play Now action.</p>
-              </aside>
+              <h1 className="mt-1 text-2xl font-black tracking-tight text-white sm:text-3xl">My Games <span className="ml-1 rounded-full bg-white/10 px-2.5 py-1 align-middle text-sm tracking-normal text-white/80">{ownedGames.length + Number(fullAccess)}</span></h1>
             </div>
-
-            <div className="mt-6 flex flex-wrap gap-3">
-              {fullAccess && <Link href="/games/split-happens" className="rounded-2xl bg-lime-300 px-5 py-3 text-sm font-black text-black">Split Happens · Private preview</Link>}
-              <Link href="/play" className="rounded-2xl border border-white/10 bg-white/[0.04] px-5 py-3 text-sm font-black text-white/62 transition hover:bg-white/[0.08]">Play launcher</Link>
-              <Link href="/play-amplified" className="rounded-2xl border border-cyan-200/25 bg-cyan-300/10 px-5 py-3 text-sm font-black text-cyan-50 transition hover:bg-cyan-300/16">Discover more games</Link>
-            </div>
-
-            {params.locked ? (
-              <div className="mt-6 rounded-2xl border border-amber-300/25 bg-amber-300/10 px-5 py-4 text-sm text-amber-50">
-                That game is not included with this account yet. <Link href="/play-amplified" className="font-black underline underline-offset-4">Browse Play Amplified</Link> to explore it.
-              </div>
-            ) : null}
+            <nav aria-label="Library" className="flex items-center gap-2 text-sm font-semibold">
+              <a href="#library-account" className="inline-flex min-h-11 items-center text-white/80">Account</a>
+              <Link href="/play-amplified" className="inline-flex min-h-11 items-center rounded-full border border-white/20 px-3 text-white">Discover</Link>
+            </nav>
           </div>
-        </section>
-
-        <section id="ready-to-play" className="scroll-mt-24 border-t border-white/10 px-5 py-8 sm:px-8 lg:px-10 lg:py-12">
-          <div className="mx-auto max-w-6xl">
-            <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <div className="text-[11px] font-black uppercase tracking-[0.2em] text-emerald-100/55">Your games</div>
-                <h2 className="mt-2 text-3xl font-black text-white">Ready to play</h2>
-              </div>
-              <div className="text-sm font-semibold text-white/60">{ownedGames.length + Number(fullAccess)} {ownedGames.length + Number(fullAccess) === 1 ? "game" : "games"} in your library</div>
+          {params.locked ? (
+            <div className="mb-4 rounded-2xl border border-amber-300/25 bg-amber-300/10 px-5 py-4 text-sm text-amber-50">
+              That game is not included with this account yet. <Link href="/play-amplified" className="font-black underline underline-offset-4">Browse Play Amplified</Link> to explore it.
             </div>
+          ) : null}
 
-            {ownedGames.length || fullAccess ? (
-              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                {fullAccess && <SplitHappensTile library />}
-                {ownedGames.map((game) => <GameCard key={game.id} game={game} />)}
-              </div>
-            ) : (
-              <div className="rounded-[28px] border border-white/10 bg-white/[0.03] p-6">
-                <div className="text-lg font-black text-white">No games are attached to this account yet.</div>
-                <p className="mt-2 text-sm leading-7 text-white/55">Your library will stay focused on what you own. Use the Play Amplified storefront to discover what is available.</p>
-                <Link href="/play-amplified" className="mt-5 inline-flex rounded-2xl border border-cyan-200/25 bg-cyan-300/10 px-5 py-3 text-sm font-black text-cyan-50 transition hover:bg-cyan-300/16">Discover games →</Link>
-              </div>
-            )}
+          {ownedGames.length || fullAccess ? (
+            <LibraryShelf items={[
+              ...(fullAccess ? [{ id: "split-happens", name: "Split Happens", category: "Disc golf", card: <SplitHappensTile library /> }] : []),
+              ...ownedGames.map(game => ({
+                id: game.id,
+                name: [game.title, game.family, game.parentTitle, ...(LIBRARY_PRODUCT_GROUPS.find(group => group.id === game.id)?.memberIds ?? [])].join(" "),
+                category: categoryFor(game),
+                card: <GameCard game={game} />,
+              })),
+            ]} />
+          ) : (
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+              <p className="text-lg font-bold text-white">Your library is empty.</p>
+              <Link href="/play-amplified" className="mt-3 inline-flex min-h-11 items-center font-bold text-amber-200">Discover games →</Link>
+            </div>
+          )}
+          <div className="mt-6" id="library-account">
+            <GamesAccountBar email={claims.email} founder={founder} />
+            <Link href="/play" className="mt-3 inline-flex min-h-11 items-center text-sm font-bold text-amber-200">Play launcher →</Link>
           </div>
         </section>
       </GameAtmosphere>

@@ -1,3 +1,4 @@
+import { GameHeading } from "../_components/GameHeading";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AvailabilityBadge } from "../../components/AvailabilityBadge";
@@ -52,25 +53,15 @@ export default function GamesTriviaPage() {
         <section className="px-5 pb-12 pt-10 sm:px-8 sm:pb-16 sm:pt-12 lg:px-10 lg:pb-24 lg:pt-16 xl:pb-28 xl:pt-20">
           <div className="grid gap-10 lg:grid-cols-[1.08fr_0.92fr] lg:items-end xl:gap-14">
             <div className="max-w-4xl reveal-up">
-              <div className="inline-flex rounded-full border border-white/15 bg-white/5 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-white/72">
-                Play Point Games
-              </div>
+              <GameHeading gameId="play-point-trivia" title="Play Point Trivia" />
               <div className="mt-4"><AvailabilityBadge status="Preview" /></div>
-              <h1 className="marketing-headline mt-6 max-w-4xl lg:text-7xl xl:text-[5rem] xl:leading-[0.96]">
-                Trivia that feels alive in the room.
-              </h1>
-              <p className="mt-5 max-w-3xl text-lg font-semibold leading-8 text-cyan-100/88 sm:text-xl sm:leading-8">
-                Bible trivia becomes a fast, high-tension live game built for hosts, events, and repeat play.
-              </p>
-              <p className="mt-5 max-w-3xl text-base leading-8 text-white/76 sm:text-lg">
-                Hosts create the room, players join by QR or code, and speed-based scoring keeps every round moving. Bible Gold leads the current preview.
-              </p>
-              <div className="mt-7 flex flex-col gap-3 xs:flex-row sm:flex-row">
+              <p className="mt-3 text-base leading-7 text-white/80">Host Bible Gold or join a live room by QR code or room code. Faster correct answers score more points.</p>
+              <div className="mt-5 flex flex-col gap-3 xs:flex-row sm:flex-row">
                 <Link
                   href="/games/trivia/builder"
                   className="inline-flex items-center justify-center rounded-2xl border border-cyan-200/35 bg-[linear-gradient(120deg,rgba(118,225,255,0.36),rgba(120,170,255,0.2))] px-6 py-3.5 text-sm font-black text-white shadow-[0_10px_30px_rgba(92,180,255,0.24)] transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400"
                 >
-                  Try the Preview
+                  Set up trivia
                 </Link>
                 <Link
                   href="/games/trivia/join"

@@ -1,16 +1,24 @@
 "use client";
 
+import { tile, TileContent } from "./IllustratedCover";
 import Link from "next/link";
 import type { MouseEvent, ReactNode } from "react";
 import type { MasterGameEntry } from "@/lib/play-point-core/master-game-catalog";
 import { EditorialGameCoverArt } from "./EditorialGameCoverArt";
 import { usePlayAmplifiedGameHub } from "./PlayAmplifiedGameHubState";
 
+function showActiveGame(event: MouseEvent<HTMLAnchorElement>) {
+  event.preventDefault();
+  const panel = document.getElementById("active-game-panel");
+  panel?.focus({ preventScroll: true });
+  panel?.scrollIntoView({ block: "center" });
+}
+
 export function GameLaunchLink({ game, className, children }: { game: MasterGameEntry; className: string; children: ReactNode }) {
   const { requestLaunch, recordPlayed } = usePlayAmplifiedGameHub();
   const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
     if (!requestLaunch()) {
-      event.preventDefault();
+      showActiveGame(event);
       return;
     }
     recordPlayed(game);
@@ -21,7 +29,7 @@ export function GameLaunchLink({ game, className, children }: { game: MasterGame
 export function GuardedActionLink({ href, className, children }: { href: string; className: string; children: ReactNode }) {
   const { requestLaunch } = usePlayAmplifiedGameHub();
   const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (!requestLaunch()) event.preventDefault();
+    if (!requestLaunch()) showActiveGame(event);
   };
   return <Link prefetch={false} href={href} onClick={onClick} className={className}>{children}</Link>;
 }
@@ -30,7 +38,7 @@ export function ActiveGameCard() {
   const { activeGame, endActiveGame, blockNotice, endingGame } = usePlayAmplifiedGameHub();
   if (!activeGame) return null;
   return (
-    <section aria-labelledby="active-game-heading" className="rounded-[26px] border border-cyan-100/20 bg-[linear-gradient(135deg,rgba(34,211,238,0.10),rgba(255,255,255,0.025))] p-5 shadow-xl sm:p-6">
+    <section id="active-game-panel" tabIndex={-1} aria-labelledby="active-game-heading" className="rounded-[26px] border border-cyan-100/20 bg-[linear-gradient(135deg,rgba(34,211,238,0.10),rgba(255,255,255,0.025))] p-5 shadow-xl sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1">
           <div className="text-[9px] font-black uppercase tracking-[0.2em] text-cyan-100/65">Active game</div>
@@ -48,16 +56,7 @@ export function ActiveGameCard() {
 }
 
 export function RecentlyPlayedCard({ game }: { game: MasterGameEntry | null }) {
-  if (!game) {
-    return (
-      <section aria-label="Recently played" className="flex min-h-28 items-center rounded-[26px] border border-white/10 bg-white/[0.025] p-5 sm:p-6">
-        <div>
-          <div className="text-[9px] font-black uppercase tracking-[0.2em] text-white/50">Recently played</div>
-          <p className="mt-2 text-sm text-white/60">Choose a game and it will be ready here next time.</p>
-        </div>
-      </section>
-    );
-  }
+  if (!game) return null;
 
   return (
     <section aria-labelledby="recent-game-heading" className="relative overflow-hidden rounded-[26px] border border-white/10 bg-[#0c1018] p-5 sm:p-6">
@@ -74,34 +73,21 @@ export function RecentlyPlayedCard({ game }: { game: MasterGameEntry | null }) {
 }
 
 export function GameGridCard({ game }: { game: MasterGameEntry }) {
-  const hasTitleArtwork = game.id === "on-my-list";
   const { requestLaunch } = usePlayAmplifiedGameHub();
-
   return (
     <Link prefetch={false} href={game.href} onClick={(event) => {
-      if (game.href === game.launchHref && !requestLaunch()) event.preventDefault();
-    }} className="group relative block aspect-square overflow-hidden rounded-[22px] border border-white/10 bg-[#10141d] shadow-lg shadow-black/20 transition hover:-translate-y-0.5 hover:border-white/20">
-      <div className="absolute inset-0"><EditorialGameCoverArt gameId={game.id} immersive tile /></div>
-      {!hasTitleArtwork && <div className="absolute inset-0 bg-gradient-to-t from-black via-black/15 to-transparent" />}
-      <div className={`absolute top-3 rounded-full bg-black/45 px-2 py-1 text-[7px] font-black uppercase tracking-[0.14em] text-white/75 backdrop-blur-sm ${hasTitleArtwork ? "right-3" : "left-3"}`}>{game.status === "live" ? "Playable" : "Preview"}</div>
-      <div className={hasTitleArtwork ? "sr-only" : "absolute inset-x-3 bottom-3"}>
-        {game.parentTitle ? <div className="text-[8px] font-black uppercase tracking-[0.13em] text-white/55">{game.parentTitle}</div> : null}
-        <div className="mt-1 line-clamp-2 text-sm font-black leading-tight text-white sm:text-base">{game.title}</div>
-      </div>
+      if (game.href === game.launchHref && !requestLaunch()) showActiveGame(event);
+    }} className={`${tile} aspect-square`}>
+      <TileContent id={game.id} title={game.title} label={game.status === "live" ? "Playable" : "Preview"} />
     </Link>
   );
 }
 
 export function FeaturedGamePreviewCard({ game }: { game: MasterGameEntry }) {
-  const hasTitleArtwork = game.id === "on-my-list";
-
   return (
-    <figure data-game-preview={game.id} className="group relative aspect-square overflow-hidden rounded-[22px] border border-white/10 bg-[#10141d] shadow-lg shadow-black/20">
-      <Link prefetch={false} href={game.href} className="absolute inset-0 block">
-        <EditorialGameCoverArt gameId={game.id} immersive tile />
-        {!hasTitleArtwork && <div className="absolute inset-0 bg-gradient-to-t from-black via-black/15 to-transparent" />}
-        <div className={`absolute top-3 rounded-full bg-black/45 px-2 py-1 text-[7px] font-black uppercase tracking-[0.14em] text-white/75 backdrop-blur-sm ${hasTitleArtwork ? "right-3" : "left-3"}`}>Featured</div>
-        <div className={hasTitleArtwork ? "sr-only" : "absolute inset-x-3 bottom-3 text-sm font-black leading-tight text-white sm:text-base"}>{game.title}</div>
+    <figure data-game-preview={game.id} className="min-w-0">
+      <Link prefetch={false} href={game.href} className={`${tile} aspect-square`}>
+        <TileContent id={game.id} title={game.title} label="Featured" />
       </Link>
     </figure>
   );
@@ -109,6 +95,7 @@ export function FeaturedGamePreviewCard({ game }: { game: MasterGameEntry }) {
 
 export function GameHubActivityCards() {
   const { activeGame, recentGame } = usePlayAmplifiedGameHub();
+  if (!activeGame && !recentGame) return null;
   const visibleRecent = activeGame?.gameId === recentGame?.id ? null : recentGame;
   return (
     <div className="grid gap-3">

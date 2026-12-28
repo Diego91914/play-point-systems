@@ -1,4 +1,6 @@
 "use client";
+import { GameHeading } from "../_components/GameHeading";
+import { ShareResult } from "../_components/ScoreSummary";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { RoomJoinPanel } from "@/app/games/_components/RoomJoinPanel";
 import type { StoryView } from "@/lib/play-point-core/thats-your-story-engine";
@@ -189,18 +191,8 @@ export function ThatsYourStoryClient() {
     : [];
   return (
     <main className="mx-auto min-w-0 max-w-xl space-y-4 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-8 text-white [overflow-wrap:anywhere]">
-      <header className="rounded-[30px] border border-amber-200/20 bg-gradient-to-br from-violet-950/80 via-slate-900 to-slate-950 p-5 shadow-xl sm:p-7">
-        <p className="text-xs font-bold uppercase tracking-widest text-cyan-200">
-          Play Amplified · Social
-        </p>
-        <h1 className="mt-2 text-4xl font-black tracking-tight text-amber-100 sm:text-5xl">
-          That&apos;s Your Story?
-        </h1>
-        <p className="mt-2 text-white/70">
-          Ridiculous situations. Questionable explanations. Let the crowd
-          decide.
-        </p>
-      </header>
+      <GameHeading gameId="thats-your-story" title="That's Your Story?" compact={Boolean(session)} />
+      {!session && <p className="text-white/80">Ridiculous situations. Questionable explanations. Let the crowd decide.</p>}
       {connectionError && (
         <p role="status" className="rounded-xl bg-amber-950/50 p-3">
           {connectionError}
@@ -527,12 +519,13 @@ export function ThatsYourStoryClient() {
                 {leaders.map((p) => (
                   <div
                     key={p.id}
-                    className="flex justify-between gap-2 border-b border-white/10 py-2"
+                    className="flex items-center justify-between gap-2 border-b border-white/15 py-3"
                   >
                     <span className="break-words">{p.name}</span>
-                    <b>{p.score}{game.phase === "reveal" || game.phase === "finished" ? ` · round +${p.roundPoints ?? 0}` : ""}</b>
+                    <b className="text-right text-lg tabular-nums text-amber-200">{p.score}{game.phase === "reveal" || game.phase === "finished" ? ` · round +${p.roundPoints ?? 0}` : ""}</b>
                   </div>
                 ))}
+                {game.phase === "finished" && <ShareResult title="That's Your Story?" result={leaders.map(p => p.name + " · " + p.score).join("\n")} />}
               </section>
             </>
           )}

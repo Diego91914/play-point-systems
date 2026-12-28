@@ -1,4 +1,6 @@
 "use client";
+import { GameHeading } from "../_components/GameHeading";
+import { ScoreSummary } from "../_components/ScoreSummary";
 import { saveBrowserGameSession } from "../_components/browser-session-store";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -122,20 +124,19 @@ export function HowCloseClient() {
 
   if (!game) {
     return (
-      <main className="px-5 py-10 sm:px-8">
-        <div className="mx-auto max-w-xl rounded-[32px] border border-violet-300/20 bg-violet-300/[0.06] p-7">
-          <div className="text-xs font-black uppercase tracking-[.24em] text-violet-200">Play Point Family Games</div>
-          <h1 className="mt-3 text-5xl font-black tracking-tight text-white">How Close Are We?</h1>
+      <main className="px-4 py-5 sm:px-8">
+        <div className="mx-auto max-w-xl rounded-[32px] border border-violet-300/20 bg-violet-300/[0.06] p-4 sm:p-7">
+          <GameHeading gameId="how-close" title="How Close Are We?" />
           <p className="mt-4 leading-7 text-white/65">
             One person is in the Spotlight. They answer honestly. Everyone else tries to guess their number.
           </p>
           <div className="mt-5 rounded-2xl border border-white/10 bg-black/20 p-4 text-sm leading-6 text-white/60">
             <b className="text-white">Example:</b> “How likely is Alex to send food back if the order is wrong?” Alex picks the real answer. Everyone else guesses Alex.
           </div>
-          <input className="mt-7 w-full rounded-2xl border border-white/15 bg-black/30 px-4 py-4 text-lg text-white" placeholder="Your first name" value={name} onChange={(event) => setName(event.target.value)} />
+          <input className="mt-4 w-full rounded-2xl border border-white/15 bg-black/30 px-4 py-4 text-lg text-white" aria-label="Your first name" autoComplete="given-name" placeholder="Your first name" value={name} onChange={(event) => setName(event.target.value)} />
           <button disabled={busy} onClick={() => open("create")} className="mt-3 w-full rounded-2xl bg-violet-300 px-5 py-4 font-black text-slate-950 disabled:opacity-40">CREATE FAMILY GAME</button>
-          <div className="my-5 text-center text-xs font-black uppercase tracking-widest text-white/35">or join a table</div>
-          <input className="w-full rounded-2xl border border-white/15 bg-black/30 px-4 py-4 text-center text-xl font-black uppercase tracking-[.3em] text-white" placeholder="ROOM CODE" value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} />
+          <div className="my-5 text-center text-xs font-black uppercase tracking-widest text-white/70">or join a table</div>
+          <input className="w-full rounded-2xl border border-white/15 bg-black/30 px-4 py-4 text-center text-xl font-black uppercase tracking-[.3em] text-white" aria-label="Room code" autoCapitalize="characters" spellCheck={false} placeholder="ROOM CODE" value={code} onChange={(event) => setCode(event.target.value.toUpperCase())} />
           <button disabled={busy} onClick={() => open("join")} className="mt-3 w-full rounded-2xl border border-white/15 px-5 py-4 font-black text-white disabled:opacity-40">JOIN GAME</button>
           {error && <p className="mt-4 text-sm text-rose-200">{error}</p>}
         </div>
@@ -149,22 +150,22 @@ export function HowCloseClient() {
         <header className="flex items-center justify-between gap-4">
           <div>
             <div className="text-xs font-black uppercase tracking-[.2em] text-violet-200">How Close Are We?</div>
-            <div className="mt-1 text-sm text-white/50">Room <b className="text-white">{game.code}</b></div>
+            <div className="mt-1 text-sm text-white/75">Room <b className="text-white">{game.code}</b></div>
           </div>
-          <div className="text-right text-xs text-white/45">{game.status === "lobby" ? "Lobby" : `Round ${Math.min(game.round + 1, game.maxRounds)} of ${game.maxRounds}`}</div>
+          <div className="text-right text-xs text-white/70">{game.status === "lobby" ? "Lobby" : `Round ${Math.min(game.round + 1, game.maxRounds)} of ${game.maxRounds}`}</div>
         </header>
 
-        <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {game.status !== "lobby" && game.status !== "finished" && (<div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {game.players.map((player) => {
             const spotlight = game.spotlight?.id === player.id && game.status === "playing";
             return (
-              <div key={player.id} className={`rounded-2xl border p-3 ${spotlight ? "border-amber-300/40 bg-amber-300/10" : "border-white/10 bg-white/[.03]"}`}>
+              <div key={player.id} className={`rounded-2xl border px-3 py-2 ${spotlight ? "border-amber-300/40 bg-amber-300/10" : "border-white/10 bg-white/[.03]"}`}>
                 <div className="truncate text-sm font-bold text-white">{player.name}{player.id === session?.playerId ? " · You" : ""}</div>
-                <div className="mt-1 flex items-end justify-between gap-2"><span className="text-2xl font-black text-violet-100">{player.score}</span>{spotlight && <span className="text-[10px] font-black uppercase tracking-wider text-amber-200">Spotlight</span>}</div>
+                <div className="mt-1 flex flex-wrap items-end justify-between gap-2"><span className="text-2xl font-black tabular-nums text-violet-100">{player.score}</span>{spotlight && <span className="text-[10px] font-black uppercase tracking-wider text-amber-200">Spotlight</span>}</div>
               </div>
             );
           })}
-        </div>
+        </div>)}
 
         {game.status === "lobby" && (
           <section className="mt-6 rounded-[28px] border border-white/10 bg-white/[.04] p-6">
@@ -192,13 +193,13 @@ export function HowCloseClient() {
                   <div className="text-center">
                     <div className="text-sm font-black uppercase tracking-widest text-violet-200">Locked in</div>
                     <div className="mt-2 text-5xl font-black text-white">{game.answers[session!.playerId]}</div>
-                    <p className="mt-3 text-sm text-white/50">Your number is private. Waiting for {game.players.length - game.answeredCount} more.</p>
+                    <p className="mt-3 text-sm text-white/75">Your number is private. Waiting for {game.players.length - game.answeredCount} more.</p>
                   </div>
                 ) : (
                   <>
                     <div className="text-center text-6xl font-black text-white">{value}</div>
                     <input aria-label="Answer from 1 to 100" type="range" min="1" max="100" value={value} onChange={(event) => setValue(Number(event.target.value))} className="mt-6 w-full" />
-                    <div className="mt-3 flex justify-between gap-5 text-xs font-bold text-white/45"><span className="max-w-[42%] text-left">1 · {game.currentQuestion.low}</span><span className="max-w-[42%] text-right">100 · {game.currentQuestion.high}</span></div>
+                    <div className="mt-3 flex justify-between gap-5 text-xs font-bold text-white/70"><span className="max-w-[42%] text-left">1 · {game.currentQuestion.low}</span><span className="max-w-[42%] text-right">100 · {game.currentQuestion.high}</span></div>
                     <button disabled={busy} onClick={() => act("answer", { value })} className="mt-5 w-full rounded-2xl bg-violet-300 px-4 py-4 font-black text-slate-950 disabled:opacity-40">{isSpotlight ? `LOCK MY ANSWER · ${value}` : `LOCK MY GUESS · ${value}`}</button>
                   </>
                 )}
@@ -216,7 +217,7 @@ export function HowCloseClient() {
                     const closest = game.closestPlayerIds.includes(player.id);
                     return (
                       <div key={player.id} className={`flex items-center justify-between gap-3 rounded-2xl px-4 py-3 ${closest ? "bg-emerald-200/15" : "bg-black/20"}`}>
-                        <div><div className="font-bold text-white">{player.name}{closest ? " · Closest" : ""}</div><div className="text-xs text-white/45">Guessed {game.answers[player.id]} · {distance === 0 ? "Exact match" : `${distance} away`}</div></div>
+                        <div><div className="font-bold text-white">{player.name}{closest ? " · Closest" : ""}</div><div className="text-xs text-white/70">Guessed {game.answers[player.id]} · {distance === 0 ? "Exact match" : `${distance} away`}</div></div>
                         <div className="text-xl font-black text-emerald-100">+{points}</div>
                       </div>
                     );
@@ -230,7 +231,7 @@ export function HowCloseClient() {
                 {game.me.isHost ? (
                   <button disabled={busy} onClick={() => act("next")} className="mt-5 w-full rounded-2xl bg-white px-4 py-4 font-black text-slate-950">{game.round + 1 >= game.maxRounds ? "SEE FINAL SCORE" : "NEXT SPOTLIGHT"}</button>
                 ) : (
-                  <p className="mt-4 text-center text-sm text-white/50">Talk it over while the host moves to the next Spotlight.</p>
+                  <p className="mt-4 text-center text-sm text-white/75">Talk it over while the host moves to the next Spotlight.</p>
                 )}
               </section>
             )}
@@ -239,14 +240,7 @@ export function HowCloseClient() {
 
         {game.status === "finished" && (
           <section className="mt-6 rounded-[28px] border border-emerald-300/20 bg-emerald-300/10 p-6 text-center">
-            <div className="text-xs font-black uppercase tracking-widest text-emerald-100">Final score</div>
-            <h2 className="mt-2 text-3xl font-black text-white">{sortedPlayers[0]?.name} knows the table best!</h2>
-            <p className="mt-2 text-sm text-white/55">The winner got closest to the people in the room most often.</p>
-            <div className="mt-5 space-y-2">
-              {sortedPlayers.map((player, index) => (
-                <div key={player.id} className="flex items-center justify-between rounded-2xl bg-black/20 px-4 py-3"><span className="font-bold text-white">{index + 1}. {player.name}</span><span className="text-xl font-black text-emerald-100">{player.score}</span></div>
-              ))}
-            </div>
+            <ScoreSummary title="How Close Are We?" standings={sortedPlayers} currentId={session?.playerId} />
             {game.me.isHost && <button onClick={() => act("restart")} className="mt-5 rounded-2xl bg-white px-5 py-3 font-black text-slate-950">PLAY AGAIN</button>}
           </section>
         )}

@@ -1,3 +1,5 @@
+import { IllustratedCover } from "./IllustratedCover";
+import { coverPath } from "./coverPaths";
 import { OnMyListCoverArt } from "./OnMyListCoverArt";
 
 type CoverMotif =
@@ -239,6 +241,7 @@ function CoverGlyph({ motif }: { motif: CoverMotif }) {
 }
 
 export function GameCoverArt({ gameId }: { gameId: string }) {
+  if (coverPath(gameId)) return <IllustratedCover gameId={gameId} />;
   if (gameId === "on-my-list") return <OnMyListCoverArt />;
 
   const cover = covers[gameId];

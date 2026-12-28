@@ -1,4 +1,6 @@
 "use client";
+import { GameHeading } from "../_components/GameHeading";
+import { ScoreSummary } from "../_components/ScoreSummary";
 import { saveBrowserGameSession } from "../_components/browser-session-store";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
@@ -181,22 +183,19 @@ export function ChainReactionClient() {
     () => (game ? [...game.players].sort((a, b) => b.score - a.score || a.seat - b.seat) : []),
     [game],
   );
-  const winningScore = standings[0]?.score ?? 0;
-  const winners = standings.filter((player) => player.score === winningScore);
 
   if (!game) {
     return (
-      <main className="px-5 py-10 sm:px-8">
+      <main className="px-4 py-5 sm:px-8">
         <div className="mx-auto max-w-xl">
-          <div className="rounded-[32px] border border-cyan-300/20 bg-cyan-300/[0.06] p-7">
-            <div className="text-xs font-black uppercase tracking-[.24em] text-cyan-200">Play Point Games</div>
-            <h1 className="mt-3 text-5xl font-black tracking-tight text-white">Chain Reaction</h1>
+          <div className="rounded-[32px] border border-cyan-300/20 bg-cyan-300/[0.06] p-4 sm:p-7">
+          <GameHeading gameId="chain-reaction" title="Chain Reaction" />
             <p className="mt-4 leading-7 text-white/65">
               Everyone builds the chain. One player secretly knows where they want it to end.
             </p>
             <input
-              className="mt-7 w-full rounded-2xl border border-white/15 bg-black/30 px-4 py-4 text-lg text-white"
-              placeholder="Your first name"
+              className="mt-4 w-full rounded-2xl border border-white/15 bg-black/30 px-4 py-4 text-lg text-white"
+              aria-label="Your first name" autoComplete="given-name" placeholder="Your first name"
               value={name}
               onChange={(event) => setName(event.target.value)}
             />
@@ -207,10 +206,10 @@ export function ChainReactionClient() {
             >
               CREATE FAMILY GAME
             </button>
-            <div className="my-5 text-center text-xs font-black uppercase tracking-widest text-white/35">or join a table</div>
+            <div className="my-5 text-center text-xs font-black uppercase tracking-widest text-white/70">or join a table</div>
             <input
               className="w-full rounded-2xl border border-white/15 bg-black/30 px-4 py-4 text-center text-xl font-black uppercase tracking-[.3em] text-white"
-              placeholder="ROOM CODE"
+              aria-label="Room code" autoCapitalize="characters" spellCheck={false} placeholder="ROOM CODE"
               value={code}
               onChange={(event) => setCode(event.target.value.toUpperCase())}
             />
@@ -234,22 +233,22 @@ export function ChainReactionClient() {
         <header className="flex items-center justify-between gap-4">
           <div>
             <div className="text-xs font-black uppercase tracking-[.2em] text-cyan-200">Chain Reaction</div>
-            <div className="mt-1 text-sm text-white/50">
+            <div className="mt-1 text-sm text-white/75">
               Room <b className="text-white">{game.code}</b>
             </div>
           </div>
-          <div className="text-right text-xs text-white/45">
+          <div className="text-right text-xs text-white/70">
             {game.status === "lobby"
               ? "Lobby"
               : `Round ${Math.min(game.round + 1, game.maxRounds)}/${game.maxRounds} · ${Math.max(0, game.links.length - 1)}/${game.maxLinks} links`}
           </div>
         </header>
 
-        <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {game.status !== "lobby" && game.status !== "finished" && (<div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {game.players.map((player) => (
             <div
               key={player.id}
-              className={`rounded-2xl border p-3 ${
+              className={`rounded-2xl border px-3 py-2 ${
                 player.seat === game.turnSeat && game.status === "playing"
                   ? "border-cyan-300/45 bg-cyan-300/10"
                   : "border-white/10 bg-white/[.03]"
@@ -258,10 +257,10 @@ export function ChainReactionClient() {
               <div className="truncate text-sm font-bold text-white">
                 {player.name}{player.id === session?.playerId ? " · You" : ""}
               </div>
-              <div className="mt-1 text-2xl font-black text-cyan-100">{player.score}</div>
+              <div className="mt-1 text-2xl font-black tabular-nums text-cyan-100">{player.score}</div>
             </div>
           ))}
-        </div>
+        </div>)}
 
         {game.status === "lobby" && (
           <section className="mt-6 rounded-[28px] border border-white/10 bg-white/[.04] p-6">
@@ -307,7 +306,7 @@ export function ChainReactionClient() {
             ) : null}
 
             <section className="mt-4 rounded-[30px] border border-cyan-300/15 bg-[radial-gradient(circle_at_top,rgba(34,211,238,.13),transparent_55%)] p-6">
-              <div className="text-center text-xs font-black uppercase tracking-[.22em] text-white/45">
+              <div className="text-center text-xs font-black uppercase tracking-[.22em] text-white/70">
                 {game.status === "review"
                   ? "Connection review"
                   : game.challenge
@@ -370,7 +369,7 @@ export function ChainReactionClient() {
               <section className="mt-4 rounded-[28px] border border-white/10 bg-white/[.035] p-5">
                 {myTurn ? (
                   <form onSubmit={(event: FormEvent) => { event.preventDefault(); void act("word", { word }); }}>
-                    <label className="text-xs font-black uppercase tracking-widest text-white/45">Connect to {latest?.word}</label>
+                    <label className="text-xs font-black uppercase tracking-widest text-white/70">Connect to {latest?.word}</label>
                     <div className="mt-3 flex gap-2">
                       <input
                         autoFocus
@@ -420,7 +419,7 @@ export function ChainReactionClient() {
                     {isLastRound ? "SEE FINAL SCORE" : "NEXT SECRET TARGET"}
                   </button>
                 ) : (
-                  <p className="mt-5 text-sm text-white/50">Waiting for the host…</p>
+                  <p className="mt-5 text-sm text-white/75">Waiting for the host…</p>
                 )}
               </section>
             )}
@@ -429,20 +428,7 @@ export function ChainReactionClient() {
 
         {game.status === "finished" && (
           <section className="mt-6 rounded-[30px] border border-cyan-300/20 bg-cyan-300/[0.08] p-7 text-center">
-            <div className="text-xs font-black uppercase tracking-[.22em] text-cyan-100">Final score</div>
-            <h2 className="mt-3 text-4xl font-black text-white">
-              {winners.length > 1 ? `${winners.map((player) => player.name).join(" & ")} tie!` : `${winners[0]?.name ?? "Table"} wins!`}
-            </h2>
-
-            <div className="mt-6 space-y-2">
-              {standings.map((player, index) => (
-                <div key={player.id} className="flex items-center justify-between rounded-2xl border border-white/10 bg-black/20 px-4 py-3">
-                  <span className="font-bold text-white">{index + 1}. {player.name}</span>
-                  <span className="text-2xl font-black text-cyan-100">{player.score}</span>
-                </div>
-              ))}
-            </div>
-
+            <ScoreSummary title="Chain Reaction" standings={standings} currentId={session?.playerId} />
             <div className="mt-6 rounded-2xl border border-white/10 bg-black/15 p-4 text-left">
               <div className="text-xs font-black uppercase tracking-widest text-white/40">Round recap</div>
               <div className="mt-3 space-y-2">
