@@ -1,5 +1,7 @@
 "use client";
 
+import { GameHeading } from "../_components/GameHeading";
+import { ShareResult } from "../_components/ScoreSummary";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { recoverClearStackHostRoom } from "@/lib/play-point-core/clear-stack-recovery";
 import { QRCodeSVG } from "qrcode.react";
@@ -450,12 +452,11 @@ export function ClearTheStackClient({ recordsEnabled = false }: { recordsEnabled
   }
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
-      <header className="mb-7 text-center">
-        <div className="text-[11px] font-black uppercase tracking-[0.24em] text-cyan-200/60">Backyard & Putting</div>
-        <h1 className="mt-3 text-4xl font-black tracking-tight text-white sm:text-6xl">CLEAR THE STACK</h1>
-        <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-white/58 sm:text-base">Three rounds. Clear every disc. Early makes pay more. Anything left costs you.</p>
-      </header>
+    <main className="mx-auto w-full max-w-3xl px-4 py-4 sm:px-6 sm:py-8">
+      <div className="mb-4">
+        <GameHeading gameId="clear-the-stack" title="Clear the Stack" compact={phase !== "setup"} />
+        {phase === "setup" && <p className="mt-3 text-sm leading-6 text-white/80">Three rounds. Clear every disc. Early makes pay more. Anything left costs you.</p>}
+      </div>
 
       {restoring ? <p role="status" className="mb-4 text-center text-sm text-cyan-100">Restoring hosted game…</p> : null}
       {joinStatus && phase !== "setup" ? <p role="alert" className="mb-4 rounded-xl border border-rose-300/20 bg-rose-300/10 p-3 text-center text-sm text-rose-100">{joinStatus}</p> : null}
@@ -549,10 +550,11 @@ export function ClearTheStackClient({ recordsEnabled = false }: { recordsEnabled
             {room?.game_state.setResults.length ? <div className="mt-2 text-xs text-white/45">{room.game_state.setResults.map(result => `Set ${result.set}: ${result.tied ? "tied" : `${players[result.winnerIndex!]?.name} won`} (${result.scores.join("–")})`).join(" · ")}</div> : null}
           </div>
           <button type="button" disabled={busy || restoring || !room?.undo_action_id} onClick={() => void undoLastScore()} className="mt-5 min-h-12 w-full rounded-2xl border border-amber-200/25 bg-amber-200/[.08] px-4 text-sm font-black text-amber-100 disabled:cursor-not-allowed disabled:opacity-35">UNDO LAST SCORE</button>
-          <div className="mt-7 grid gap-3">
+          <ShareResult title="Clear the Stack" result={players.map((p, i) => p.name + " · " + p.score + " pts" + (players.length === 2 && match.mode !== "quick" ? " · Sets won: " + (room?.game_state.setsWon?.[i] ?? 0) : "")).join("\n")} />
+          <div className="mt-5 grid gap-3">
             {[...players].sort((a,b) => b.score-a.score).map((p,i) => (
               <div key={p.name} className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-black/20 p-4">
-                <div><div className="font-black text-white">{players.length > 1 ? `#${i+1} · ` : ""}{p.name}</div><div className="mt-1 text-xs text-white/45">R1 {p.rounds[0] ?? 0} · R2 {p.rounds[1] ?? 0} · R3 {p.rounds[2] ?? 0} · {p.remaining} left</div></div>
+                <div><div className="font-black text-white">{players.length > 1 ? `#${i+1} · ` : ""}{p.name}</div><div className="mt-1 text-sm text-white/75">R1 {p.rounds[0] ?? 0} · R2 {p.rounds[1] ?? 0} · R3 {p.rounds[2] ?? 0} · {p.remaining} left</div></div>
                 <div className="text-2xl font-black text-white">{p.score}</div>
               </div>
             ))}

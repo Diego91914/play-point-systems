@@ -1,5 +1,7 @@
 "use client";
 
+import { GameHeading } from "../_components/GameHeading";
+import { ShareResult } from "../_components/ScoreSummary";
 import CoursePicker from "./CoursePicker";
 import {syncRound, type Course} from "./shotCaddy";
 import Link from "next/link";
@@ -70,7 +72,7 @@ export default function SplitHappens({ account }: { account: string }) {
   }
   return <main className={styles.game}><div>
     <nav><Link href="/games">‹ My Games</Link><span>DISC GOLF · 2 PLAYERS</span></nav>
-    <h1>Split <em>Happens</em></h1>
+    <GameHeading gameId="split-happens" title="Split Happens" compact={Boolean(round && !setup)} />
     <details>
       <summary>How to play</summary>
       <p>Throw two discs from the same lie, even if the first goes in. Count each pair as one stroke. Miss both? Take the better lie and keep playing. No points yet.</p>
@@ -134,7 +136,7 @@ export default function SplitHappens({ account }: { account: string }) {
             setEdit(null);
             window.scrollTo(0,0);
           }}>{edit !== null ? "Done editing" : index+1 === round.holes.length ? "Finish round" : "Save hole & continue →"}</button>
-        </> : <article><h2>Split Happens · {winner("points")}</h2><p>Stroke play · {winner("strokes")}</p></article>}
+        </> : <article><h2>Split Happens · {winner("points")}</h2><p>Stroke play · {winner("strokes")}</p><ShareResult title="Split Happens" result={scores.map((s,i) => round.names[i] + " · " + s.strokes + " strokes · " + s.points + " points").join("\n")} /></article>}
         {!hole && <>
           <button className={styles.primary} disabled={round.synced} onClick={()=>sync(round)}>
             {busy?"Saving…":round.synced?"Saved to Shot Caddy":"Save to Shot Caddy"}
